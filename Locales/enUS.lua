@@ -27,6 +27,8 @@ local L = {
     -- Buttons
     UPDATE_CURRENT = "Update Current",
     REFRESH = "Refresh",
+    HIDE_LOW_LEVEL = "Hide <80 Level",
+    SHOW_ALL = "Show All",
     ADD_BUTTON = "Add",
     DELETE_BUTTON = "Delete",
     CONFIRM = "Confirm",

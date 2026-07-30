@@ -229,12 +229,11 @@ function GetVaultActiveSlots()
         local ok, result = pcall(function()
             return C_WeeklyRewards.GetActivities(actType)
         end)
-        if ok and result then
+        if ok and result and #result > 0 then
             for _, act in ipairs(result) do
                 if act then
-                    local hasReward = type(act.rewards) == "table" and next(act.rewards) ~= nil
                     local isUnlocked = (act.level or 0) > 0 or (act.progress or 0) >= (act.threshold or 999)
-                    if hasReward and isUnlocked then
+                    if isUnlocked then
                         totalCount = totalCount + 1
                     end
                 end

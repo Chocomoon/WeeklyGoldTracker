@@ -27,6 +27,8 @@ local L = {
     -- 按钮文字
     UPDATE_CURRENT = "更新当前角色",
     REFRESH = "刷新",
+    HIDE_LOW_LEVEL = "隐藏80级以下角色",
+    SHOW_ALL = "显示所有角色",
     ADD_BUTTON = "添加",
     DELETE_BUTTON = "删除",
     CONFIRM = "确定",
@@ -58,7 +60,7 @@ local L = {
     WORLD_QUEST_API_UNAVAILABLE = "API不可用",
     WORLD_QUEST_NAMES = {
         [96400] = "纠缠腐蚀",
-        [96548] = "孢子分榜首",
+        [96548] = "孢分榜首",
     },
 }
 

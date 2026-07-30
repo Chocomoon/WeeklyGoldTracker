@@ -5,6 +5,7 @@ local WGT = _G["WeeklyGoldTracker"]
 local mainFrame = nil
 local sortField = "ilvl"
 local sortAscending = false
+local hideLowLevel = true
 
 -- 格式化金币
 local function FormatMoney(amount)
@@ -137,10 +138,32 @@ function CreateMainFrame()
         btn:SetPushedTexture(pt)
     end
 
+    -- 隐藏/显示低等级角色按钮（默认隐藏80级以下）
+    local filterBtn = CreateFrame("Button", nil, mainFrame)
+    filterBtn:SetSize(130, 26)
+    filterBtn:SetPoint("TOP", title, "BOTTOM", -105, -10)
+    StyleButton(filterBtn)
+    filterBtn.text = filterBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    filterBtn.text:SetPoint("CENTER")
+    filterBtn.text:SetText(L.SHOW_ALL or "显示所有角色")
+    filterBtn.text:SetTextColor(0.9, 0.9, 0.95)
+    filterBtn:SetScript("OnEnter", function() filterBtn.text:SetTextColor(1, 1, 1) end)
+    filterBtn:SetScript("OnLeave", function() filterBtn.text:SetTextColor(0.9, 0.9, 0.95) end)
+    filterBtn:SetScript("OnClick", function()
+        hideLowLevel = not hideLowLevel
+        if hideLowLevel then
+            filterBtn.text:SetText(L.SHOW_ALL or "显示所有角色")
+        else
+            filterBtn.text:SetText(L.HIDE_LOW_LEVEL or "隐藏80级以下角色")
+        end
+        RefreshTable()
+    end)
+    mainFrame.filterBtn = filterBtn
+
     -- 更新按钮
     local updateBtn = CreateFrame("Button", nil, mainFrame)
     updateBtn:SetSize(110, 26)
-    updateBtn:SetPoint("TOP", title, "BOTTOM", 0, -10)
+    updateBtn:SetPoint("LEFT", filterBtn, "RIGHT", 10, 0)
     StyleButton(updateBtn)
     updateBtn.text = updateBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     updateBtn.text:SetPoint("CENTER")
@@ -425,6 +448,17 @@ function CreateMainFrame()
         if not currentEntry then
             displayList = allChars
             WGT.SortCharacters(displayList, sortField, sortAscending)
+        end
+
+        if hideLowLevel then
+            local filtered = {}
+            for _, entry in ipairs(displayList) do
+                local lvl = entry.data.level or 0
+                if lvl >= 80 or entry.key == currentKey then
+                    table.insert(filtered, entry)
+                end
+            end
+            displayList = filtered
         end
 
         local seqW = colWidths.seq

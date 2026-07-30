@@ -27,6 +27,8 @@ local L = {
     -- 按鈕文字
     UPDATE_CURRENT = "更新目前角色",
     REFRESH = "刷新",
+    HIDE_LOW_LEVEL = "隱藏80級以下角色",
+    SHOW_ALL = "顯示所有角色",
     ADD_BUTTON = "新增",
     DELETE_BUTTON = "刪除",
     CONFIRM = "確定",
