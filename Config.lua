@@ -12,6 +12,7 @@ if Settings and Settings.RegisterCanvasLayoutCategory then
     local category = Settings.RegisterCanvasLayoutCategory(panel, addonName)
     if category and category.GetID then
         categoryID = category:GetID()
+        _G["WGT_ConfigCategoryID"] = categoryID
     end
     Settings.RegisterAddOnCategory(category)
 else
@@ -41,7 +42,9 @@ local function GetTasks()
             { id = 90574, name = (L.COL_TASK2 or "符文石") },
             { id = 92713, name = (L.COL_TASK3 or "7神器") },
             { id = 89507, name = (L.COL_TASK4 or "丰饶") },
-            { id = nil,   name = (L.COL_TASK5 or "任务5") },
+            { id = 96718, ids = {96718, 96714}, name = (L.COL_TASK5 or "虚空决战") },
+            { id = nil,   name = (L.COL_TASK6 or "任务6") },
+            { id = nil,   name = (L.COL_TASK7 or "任务7") },
         }
     end
     return WeeklyGoldTrackerDB.config.tasks
@@ -142,8 +145,14 @@ local function BuildPanel()
     taskLabel:SetText(L.CONFIG_TASK_SECTION)
     addY(-25)
 
+    local hintLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    hintLabel:SetPoint("TOPLEFT", 30, y)
+    hintLabel:SetText(L.CONFIG_EXTRA_IDS_HINT or "额外ID: 用逗号分隔多个ID，任一完成即显示完成")
+    hintLabel:SetTextColor(0.6, 0.6, 0.8)
+    addY(-25)
+
     local tasks = GetTasks()
-    for i = 1, 5 do
+    for i = 1, 7 do
         local label = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         label:SetPoint("TOPLEFT", 30, y)
         label:SetText(string.format(L.CONFIG_TASK_LABEL, i))
@@ -161,9 +170,25 @@ local function BuildPanel()
         idEdit:SetNumeric(true)
         idEdit:SetText(tasks[i] and tostring(tasks[i].id or "") or "")
 
+        local extraIdLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        extraIdLabel:SetPoint("LEFT", idEdit, "RIGHT", 10, 0)
+        extraIdLabel:SetText("+")
+
+        local extraIdsEdit = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+        extraIdsEdit:SetSize(150, 25)
+        extraIdsEdit:SetPoint("LEFT", extraIdLabel, "RIGHT", 3, 0)
+        extraIdsEdit:SetAutoFocus(false)
+        extraIdsEdit:SetMaxLetters(30)
+        if tasks[i] and tasks[i].ids and #tasks[i].ids > 0 then
+            local idsStr = table.concat(tasks[i].ids, ",")
+            extraIdsEdit:SetText(idsStr)
+        else
+            extraIdsEdit:SetText("")
+        end
+
         local confirmBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
         confirmBtn:SetSize(60, 25)
-        confirmBtn:SetPoint("LEFT", idEdit, "RIGHT", 10, 0)
+        confirmBtn:SetPoint("LEFT", extraIdsEdit, "RIGHT", 10, 0)
         confirmBtn:SetText(L.CONFIRM)
         confirmBtn:SetScript("OnClick", function()
             local name = nameEdit:GetText()
@@ -173,9 +198,43 @@ local function BuildPanel()
             if currentTasks[i] then
                 currentTasks[i].name = name
                 currentTasks[i].id = id
+                local extraStr = extraIdsEdit:GetText():gsub("%s+", "")
+                if extraStr and extraStr ~= "" then
+                    local extraIds = {}
+                    for eid in string.gmatch(extraStr, "%d+") do
+                        local numId = tonumber(eid)
+                        if numId and numId ~= id then
+                            table.insert(extraIds, numId)
+                        end
+                    end
+                    if #extraIds > 0 then
+                        currentTasks[i].ids = extraIds
+                    else
+                        currentTasks[i].ids = nil
+                    end
+                else
+                    currentTasks[i].ids = nil
+                end
             end
             SaveTasks(currentTasks)
-            print(string.format(L.CONFIG_TASK_SAVED, i, name, tostring(id)))
+            local idsInfo = tostring(id)
+            if currentTasks[i] and currentTasks[i].ids and #currentTasks[i].ids > 0 then
+                idsInfo = idsInfo .. "+" .. table.concat(currentTasks[i].ids, ",")
+            end
+            print(string.format(L.CONFIG_TASK_SAVED, i, name, idsInfo))
+
+            local WGT = _G["WeeklyGoldTracker"]
+            if WGT and WGT.UpdateCurrentCharacterData then
+                WGT.UpdateCurrentCharacterData(false)
+            end
+
+            if _G["RefreshTable"] then
+                _G["RefreshTable"]()
+            end
+
+            if RefreshRoleList then
+                RefreshRoleList()
+            end
         end)
 
         addY(-35)

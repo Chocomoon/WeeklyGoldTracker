@@ -1,6 +1,8 @@
 local L = {
     PLUGIN_NAME = "每週金幣任務追蹤器",
     MINIMAP_TOOLTIP = "點擊打開主視窗",
+    MINIMAP_LEFT_CLICK = "左鍵：打開主視窗",
+    MINIMAP_RIGHT_CLICK = "右鍵：打開設定",
     
     -- 表格列頭
     COL_SEQ = "序號",
@@ -14,7 +16,9 @@ local L = {
     COL_TASK2 = "符文石",
     COL_TASK3 = "7神器",
     COL_TASK4 = "丰饶",
-    COL_TASK5 = "任務5",
+    COL_TASK5 = "虚空決戰",
+    COL_TASK6 = "任務6",
+    COL_TASK7 = "任務7",
     
     -- 狀態文字
     VAULT_YES = "是",
@@ -37,13 +41,14 @@ local L = {
     CONFIG_TITLE = "每週金幣任務追蹤器設定",
     CONFIG_TASK_SECTION = "任務配置 (可自訂名稱和ID):",
     CONFIG_TASK_LABEL = "任務%d:",
+    CONFIG_EXTRA_IDS_HINT = "額外ID(逗號分隔,任一完成即完成)",
     CONFIG_WORLD_QUEST_LABEL = "逃課世界任務ID (最多2個，用於主界面顯示):",
     CONFIG_WORLD_QUEST_ITEM = "世界任務%d ID:",
     CONFIG_WORLD_QUEST_SAVED = "世界任務%d ID 已儲存: %s",
     CONFIG_TASK_SAVED = "任務%d 已儲存: 名稱=%s, ID=%s",
     CONFIG_TASK5 = "任務5 ID",
     CONFIG_SAVED = "設定已儲存",
-    CONFIG_NOTE = "修改後點擊「確定」儲存，無需重啟界面。",
+    CONFIG_NOTE = "修改後點擊「確定」儲存，無需重啟界面。視窗大小會根據任務數量自動調整。",
     CONFIG_ROLE_LIST_TITLE = "已追蹤角色 (點擊欄位排序，點擊右側刪除):",
     CONFIG_DELETE_SUCCESS = "已刪除角色 %s",
     TOTAL_LABEL = "總  計",

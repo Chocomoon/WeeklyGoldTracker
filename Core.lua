@@ -35,7 +35,9 @@ local function InitTaskConfig()
             { id = 90574, name = L.COL_TASK2 or "符文石" },
             { id = 92713, name = L.COL_TASK3 or "7神器" },
             { id = 89507, name = L.COL_TASK4 or "丰饶" },
-            { id = nil,   name = L.COL_TASK5 or "任务5" },
+            { id = 96718, ids = {96718, 96714}, name = L.COL_TASK5 or "虚空决战" },
+            { id = nil,   name = L.COL_TASK6 or "任务6" },
+            { id = nil,   name = L.COL_TASK7 or "任务7" },
         }
     else
         for i, task in ipairs(config.tasks) do
@@ -46,7 +48,7 @@ local function InitTaskConfig()
                 task.id = nil
             end
         end
-        while #config.tasks < 5 do
+        while #config.tasks < 7 do
             local idx = #config.tasks + 1
             table.insert(config.tasks, { id = nil, name = L["COL_TASK"..idx] or ("任务"..idx) })
         end
@@ -178,8 +180,19 @@ function UpdateCurrentCharacterData(silent)
         if mainID and mainID > 0 then
             if mainID == 90574 then
                 local multiIds = {90573,90574,90575,90576}
-                local anyDone = false
                 for _, qid in ipairs(multiIds) do
+                    charData.tasks[qid] = C_QuestLog.IsQuestFlaggedCompleted(qid)
+                end
+                charData.tasks[mainID] = charData.tasks[mainID] or false
+            elseif task.ids and #task.ids > 0 then
+                local allIDs = {mainID}
+                for _, extraId in ipairs(task.ids) do
+                    if extraId ~= mainID then
+                        table.insert(allIDs, extraId)
+                    end
+                end
+                local anyDone = false
+                for _, qid in ipairs(allIDs) do
                     if C_QuestLog.IsQuestFlaggedCompleted(qid) then
                         anyDone = true
                         break
@@ -269,7 +282,9 @@ function GetTaskLabels()
         table.insert(labels, {
             id = task.id,
             label = task.name or ("任务".._),
-            multi = (task.id == 90574)
+            multi = (task.id == 90574),
+            anyOf = task.ids and #task.ids > 0,
+            disabled = (not task.id or task.id == nil or task.id <= 0)
         })
     end
     return labels
@@ -350,15 +365,21 @@ function CreateMinimapButton()
     minimapButton:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(L.PLUGIN_NAME or "每周金币任务追踪器")
-        GameTooltip:AddLine((L.MINIMAP_TOOLTIP or "点击打开主窗口"), nil, nil, nil, true)
+        GameTooltip:AddLine((L.MINIMAP_LEFT_CLICK or "左键：打开主窗口"), 0.2, 1, 0.8, true)
+        GameTooltip:AddLine((L.MINIMAP_RIGHT_CLICK or "右键：打开设置"), 1, 0.8, 0.2, true)
         GameTooltip:Show()
     end)
     minimapButton:SetScript("OnLeave", function()
         GameTooltip:Hide()
     end)
-    minimapButton:SetScript("OnClick", function()
-        if WGT_ToggleMainFrame then
-            WGT_ToggleMainFrame()
+    minimapButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    minimapButton:SetScript("OnClick", function(self, button)
+        if button == "LeftButton" then
+            if WGT_ToggleMainFrame then
+                WGT_ToggleMainFrame()
+            end
+        elseif button == "RightButton" then
+            OpenConfigPanel()
         end
     end)
     minimapButton:RegisterForDrag("LeftButton")
@@ -395,7 +416,26 @@ f:SetScript("OnEvent", function(self, event, ...)
     end
 end)
 
--- 斜杠命令
+function OpenConfigPanel()
+    if not Settings or not Settings.OpenToCategory then
+        print("|cFFFF0000[WGT] 无法打开设置面板，请重载界面|r")
+        return
+    end
+
+    local success, result = pcall(function()
+        if _G["WGT_ConfigCategoryID"] and type(_G["WGT_ConfigCategoryID"]) == "number" then
+            return Settings.OpenToCategory(_G["WGT_ConfigCategoryID"])
+        else
+            return Settings.OpenToCategory("WeeklyGoldTracker")
+        end
+    end)
+
+    if not success then
+        print("|cFFFF0000[WGT] 打开设置面板失败: " .. tostring(result) .. "|r")
+    end
+end
+
+--- 斜杠命令
 SLASH_WEEKLYGOLD1 = "/wgt"
 SLASH_WEEKLYGOLD2 = "/weeklygold"
 SlashCmdList["WEEKLYGOLD"] = function()
@@ -419,6 +459,12 @@ SlashCmdList["WGT_RESETPOS"] = function()
     end
 end
 
+-- ★ 打开设置面板命令（备用）
+SLASH_WGT_CONFIG1 = "/wgtsettings"
+SlashCmdList["WGT_CONFIG"] = function()
+    OpenConfigPanel()
+end
+
 -- 暴露全局
 _G["WeeklyGoldTracker"] = {
     UpdateCurrentCharacterData = UpdateCurrentCharacterData,
@@ -435,4 +481,5 @@ _G["WeeklyGoldTracker"] = {
     GetWorldQuestIds = GetWorldQuestIds,
     SetWorldQuestIds = SetWorldQuestIds,
     RemoveCharacter = RemoveCharacter,
+    OpenConfigPanel = OpenConfigPanel,
 }

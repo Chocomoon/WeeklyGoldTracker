@@ -50,7 +50,42 @@ function CreateMainFrame()
     if mainFrame then return end
 
     mainFrame = CreateFrame("Frame", "WeeklyGoldTrackerFrame", UIParent, "BackdropTemplate")
-    mainFrame:SetSize(1000, 560)
+
+    local taskLabels = WGT.GetTaskLabels()
+    local visibleTaskCount = 0
+    for _, info in ipairs(taskLabels) do
+        if not info.disabled then
+            visibleTaskCount = visibleTaskCount + 1
+        end
+    end
+
+    local colWidths = {
+        seq = 40,
+        name = 120,
+        class = 90,
+        level = 50,
+        ilvl = 55,
+        vault = 70,
+        gold = 200,
+    }
+    local fixedWidth = colWidths.seq + colWidths.name + colWidths.level + colWidths.ilvl + colWidths.vault + colWidths.gold
+    local taskColWidth = math.max(55, math.min(80, math.floor((900 - fixedWidth) / math.max(visibleTaskCount, 1))))
+    local dynamicWidth = 40 + fixedWidth + (visibleTaskCount * taskColWidth) + 40
+    dynamicWidth = math.max(700, math.min(1150, dynamicWidth))
+
+    mainFrame:SetSize(dynamicWidth, 560)
+
+    mainFrame.taskColWidth = taskColWidth
+    mainFrame.dynamicColWidths = {
+        seq = 40,
+        name = 120,
+        class = 90,
+        level = 50,
+        ilvl = 55,
+        vault = 70,
+        tasks = taskColWidth,
+        gold = 200,
+    }
 
     -- ★ 恢复保存的位置（若存在）
     if WeeklyGoldTrackerDB and WeeklyGoldTrackerDB.framePos then
@@ -298,6 +333,13 @@ function CreateMainFrame()
     local headerY = totalRowY - 35
 
     local taskLabels = WGT.GetTaskLabels()
+    local visibleTaskCount = 0
+    for _, info in ipairs(taskLabels) do
+        if not info.disabled then
+            visibleTaskCount = visibleTaskCount + 1
+        end
+    end
+
     local colWidths = {
         seq = 40,
         name = 120,
@@ -309,8 +351,8 @@ function CreateMainFrame()
         gold = 200,
     }
     local totalWidth = mainFrame:GetWidth() - 40
-    local fixedWidth = colWidths.seq + colWidths.name + colWidths.class + colWidths.level + colWidths.ilvl + colWidths.vault + colWidths.gold
-    local taskColWidth = math.floor((totalWidth - fixedWidth) / #taskLabels)
+    local fixedWidth = colWidths.seq + colWidths.name + colWidths.level + colWidths.ilvl + colWidths.vault + colWidths.gold
+    local taskColWidth = math.floor((totalWidth - fixedWidth) / math.max(visibleTaskCount, 1))
     taskColWidth = math.min(taskColWidth, 80)
     taskColWidth = math.max(taskColWidth, 55)
 
@@ -374,10 +416,10 @@ function CreateMainFrame()
     x = x + colWidths.vault
 
     for i, info in ipairs(taskLabels) do
-        local text = info.disabled and info.label or info.label
-        local isDisabled = info.disabled or false
-        CreateHeader(text, info.id, x, taskColWidth, isDisabled)
-        x = x + taskColWidth
+        if not info.disabled then
+            CreateHeader(info.label, info.id, x, taskColWidth, false)
+            x = x + taskColWidth
+        end
     end
 
     CreateHeader(L.COL_GOLD or "金币", "gold", x, colWidths.gold, false)
@@ -399,7 +441,79 @@ function CreateMainFrame()
 
     -- ====== 刷新表格函数 ======
     function RefreshTable()
+        local taskLabels = WGT.GetTaskLabels()
+        local visibleTaskCount = 0
+        for _, info in ipairs(taskLabels) do
+            if not info.disabled then
+                visibleTaskCount = visibleTaskCount + 1
+            end
+        end
+
+        local fixedColWidths = {
+            seq = 40,
+            name = 120,
+            level = 50,
+            ilvl = 55,
+            vault = 70,
+            gold = 200,
+        }
+        local fixedWidth = fixedColWidths.seq + fixedColWidths.name + fixedColWidths.level + fixedColWidths.ilvl + fixedColWidths.vault + fixedColWidths.gold
+        local newTaskColWidth = math.max(55, math.min(80, math.floor((900 - fixedWidth) / math.max(visibleTaskCount, 1))))
+        local dynamicWidth = math.max(700, math.min(1150, 40 + fixedWidth + (visibleTaskCount * newTaskColWidth) + 40))
+
+        mainFrame:SetSize(dynamicWidth, 560)
+        mainFrame.totalRow:SetSize(dynamicWidth - 40, 28)
+
+        mainFrame.taskColWidth = newTaskColWidth
+        mainFrame.dynamicColWidths = {
+            seq = 40,
+            name = 120,
+            class = 90,
+            level = 50,
+            ilvl = 55,
+            vault = 70,
+            tasks = newTaskColWidth,
+            gold = 200,
+        }
+
         WGT.PerformWeeklyReset()
+
+        local currentX = 0
+        local headerIndex = 1
+        local fixedColList = {
+            {field="seq", width=40},
+            {field="name", width=120},
+            {field="level", width=50},
+            {field="ilvl", width=55},
+            {field="vault", width=70},
+        }
+        for _, colInfo in ipairs(fixedColList) do
+            if headerIndex <= #headers and headers[headerIndex] then
+                headers[headerIndex]:SetSize(colInfo.width, 40)
+                headers[headerIndex]:ClearAllPoints()
+                headers[headerIndex]:SetPoint("TOPLEFT", 10 + currentX, headerY)
+                currentX = currentX + colInfo.width
+                headerIndex = headerIndex + 1
+            end
+        end
+
+        for i, info in ipairs(taskLabels) do
+            if not info.disabled then
+                if headerIndex <= #headers and headers[headerIndex] then
+                    headers[headerIndex]:SetSize(newTaskColWidth, 40)
+                    headers[headerIndex]:ClearAllPoints()
+                    headers[headerIndex]:SetPoint("TOPLEFT", 10 + currentX, headerY)
+                    currentX = currentX + newTaskColWidth
+                    headerIndex = headerIndex + 1
+                end
+            end
+        end
+
+        if headerIndex <= #headers and headers[headerIndex] then
+            headers[headerIndex]:SetSize(200, 40)
+            headers[headerIndex]:ClearAllPoints()
+            headers[headerIndex]:SetPoint("TOPLEFT", 10 + currentX, headerY)
+        end
 
         for _, btn in ipairs(headers) do
             if btn.field == sortField then
@@ -461,14 +575,15 @@ function CreateMainFrame()
             displayList = filtered
         end
 
-        local seqW = colWidths.seq
-        local nameW = colWidths.name
-        local classW = colWidths.class
-        local levelW = colWidths.level
-        local ilvlW = colWidths.ilvl
-        local vaultW = colWidths.vault
-        local taskW = taskColWidth
-        local goldW = colWidths.gold
+        local dynamicColWidths = mainFrame.dynamicColWidths or colWidths
+        local seqW = dynamicColWidths.seq
+        local nameW = dynamicColWidths.name
+        local classW = dynamicColWidths.class
+        local levelW = dynamicColWidths.level
+        local ilvlW = dynamicColWidths.ilvl
+        local vaultW = dynamicColWidths.vault
+        local taskW = mainFrame.taskColWidth or taskColWidth
+        local goldW = dynamicColWidths.gold
 
         local y = 0
         local totalGoldAll = 0
@@ -572,28 +687,73 @@ function CreateMainFrame()
             -- 任务列
             local taskLabels = WGT.GetTaskLabels()
             for i, info in ipairs(taskLabels) do
-                local taskText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-                taskText:SetPoint("LEFT", xOff + 5, 0)
-                taskText:SetWidth(taskW - 10)
-                local taskID = info.id
-                if taskID and taskID ~= nil then
-                    local done = data.tasks[taskID]
-                    if done == nil then
-                        taskText:SetText(L.UNKNOWN or "未知")
-                        taskText:SetTextColor(0.5, 0.5, 0.5)
-                    else
-                        taskText:SetText(done and L.TASK_DONE or L.TASK_UNDONE)
-                        if done then
+                if not info.disabled then
+                    if info.multi then
+                        local multiIds = {90573, 90574, 90575}
+                        local taskText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                        taskText:SetPoint("LEFT", xOff + 5, 0)
+                        taskText:SetWidth(taskW - 10)
+
+                        local anyDone = false
+                        for _, subId in ipairs(multiIds) do
+                            if data.tasks[subId] then
+                                anyDone = true
+                                break
+                            end
+                        end
+
+                        if anyDone then
+                            taskText:SetText(L.TASK_DONE or "是")
                             taskText:SetTextColor(0, 1, 0)
                         else
+                            taskText:SetText(L.TASK_UNDONE or "否")
                             taskText:SetTextColor(1, 0, 0)
                         end
+
+                        xOff = xOff + taskW
+                    elseif info.anyOf then
+                        local taskText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                        taskText:SetPoint("LEFT", xOff + 5, 0)
+                        taskText:SetWidth(taskW - 10)
+                        local taskID = info.id
+                        local done = data.tasks[taskID]
+                        if done == nil then
+                            taskText:SetText(L.UNKNOWN or "未知")
+                            taskText:SetTextColor(0.5, 0.5, 0.5)
+                        else
+                            taskText:SetText(done and L.TASK_DONE or L.TASK_UNDONE)
+                            if done then
+                                taskText:SetTextColor(0, 1, 0)
+                            else
+                                taskText:SetTextColor(1, 0, 0)
+                            end
+                        end
+                        xOff = xOff + taskW
+                    else
+                        local taskText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                        taskText:SetPoint("LEFT", xOff + 5, 0)
+                        taskText:SetWidth(taskW - 10)
+                        local taskID = info.id
+                        if taskID and taskID ~= nil then
+                            local done = data.tasks[taskID]
+                            if done == nil then
+                                taskText:SetText(L.UNKNOWN or "未知")
+                                taskText:SetTextColor(0.5, 0.5, 0.5)
+                            else
+                                taskText:SetText(done and L.TASK_DONE or L.TASK_UNDONE)
+                                if done then
+                                    taskText:SetTextColor(0, 1, 0)
+                                else
+                                    taskText:SetTextColor(1, 0, 0)
+                                end
+                            end
+                        else
+                            taskText:SetText("-")
+                            taskText:SetTextColor(0.5, 0.5, 0.5)
+                        end
+                        xOff = xOff + taskW
                     end
-                else
-                    taskText:SetText("-")
-                    taskText:SetTextColor(0.5, 0.5, 0.5)
                 end
-                xOff = xOff + taskW
             end
 
             -- 金币

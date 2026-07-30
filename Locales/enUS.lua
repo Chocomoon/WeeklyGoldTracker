@@ -1,6 +1,8 @@
 local L = {
     PLUGIN_NAME = "Weekly Gold Quest Tracker",
     MINIMAP_TOOLTIP = "Click to open main window",
+    MINIMAP_LEFT_CLICK = "Left Click: Open Main Window",
+    MINIMAP_RIGHT_CLICK = "Right Click: Open Settings",
     
     -- Table headers
     COL_SEQ = "#",
@@ -43,7 +45,7 @@ local L = {
     CONFIG_TASK_SAVED = "Task %d saved: Name=%s, ID=%s",
     CONFIG_TASK5 = "Task 5 ID",
     CONFIG_SAVED = "Settings saved",
-    CONFIG_NOTE = "Click 'Confirm' to save changes, no reload needed.",
+    CONFIG_NOTE = "Click 'Confirm' to save changes, no reload needed. Window size auto-adjusts based on task count.",
     CONFIG_ROLE_LIST_TITLE = "Tracked Characters (click header to sort, click X to delete):",
     CONFIG_DELETE_SUCCESS = "Deleted character %s",
     TOTAL_LABEL = "Total",
