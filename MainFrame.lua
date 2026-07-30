@@ -1,0 +1,529 @@
+-- MainFrame.lua - 主窗口表格显示（两行世界任务，可拖拽保存位置）
+local addonName = "WeeklyGoldTracker"
+local L = _G["WeeklyGoldTracker_Locale"] or {}
+local WGT = _G["WeeklyGoldTracker"]
+local mainFrame = nil
+local sortField = "name"
+local sortAscending = true
+
+-- 格式化金币
+local function FormatMoney(amount)
+    if not amount or amount == 0 then return "0" end
+    local gold = math.floor(amount / 10000)
+    local silver = math.floor((amount % 10000) / 100)
+    local copper = amount % 100
+    if gold > 0 then
+        return string.format("%dg %ds %dc", gold, silver, copper)
+    elseif silver > 0 then
+        return string.format("%ds %dc", silver, copper)
+    else
+        return string.format("%dc", copper)
+    end
+end
+
+function ToggleMainFrame()
+    if not mainFrame then
+        CreateMainFrame()
+    end
+    if mainFrame:IsShown() then
+        mainFrame:Hide()
+    else
+        mainFrame:Show()
+        RefreshTable()
+    end
+end
+
+-- ★ 重置窗口位置到屏幕中央
+function ResetFramePosition()
+    if mainFrame then
+        mainFrame:ClearAllPoints()
+        mainFrame:SetPoint("CENTER")
+        if WeeklyGoldTrackerDB then
+            WeeklyGoldTrackerDB.framePos = nil
+        end
+        print("|cFF00FF00[WGT] 窗口位置已重置到屏幕中央|r")
+    end
+end
+
+function CreateMainFrame()
+    if mainFrame then return end
+
+    mainFrame = CreateFrame("Frame", "WeeklyGoldTrackerFrame", UIParent, "BackdropTemplate")
+    mainFrame:SetSize(1000, 560)
+
+    -- ★ 恢复保存的位置（若存在）
+    if WeeklyGoldTrackerDB and WeeklyGoldTrackerDB.framePos then
+        local x = WeeklyGoldTrackerDB.framePos.x or 100
+        local y = WeeklyGoldTrackerDB.framePos.y or -100
+        mainFrame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x, y)
+        -- 恢复位置提示已屏蔽，如需调试可取消注释
+        -- print(string.format("|cFF00FF00[WGT] 恢复窗口位置: x=%.1f, y=%.1f|r", x, y))
+    else
+        mainFrame:SetPoint("CENTER")
+    end
+
+    mainFrame:SetBackdrop({
+        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+        tile = true, tileSize = 32, edgeSize = 32,
+        insets = { left = 8, right = 8, top = 8, bottom = 8 }
+    })
+    mainFrame:SetBackdropColor(0, 0, 0, 0.9)
+    mainFrame:SetBackdropBorderColor(1, 1, 1, 0.8)
+    mainFrame:SetMovable(true)
+    mainFrame:EnableMouse(true)
+    mainFrame:RegisterForDrag("LeftButton")
+
+    -- ★ 拖拽保存位置（提示已屏蔽）
+    mainFrame:SetScript("OnDragStart", function(self)
+        self:StartMoving()
+    end)
+    mainFrame:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local left = self:GetLeft()
+        local top = self:GetTop()
+        if left and top then
+            local parentHeight = UIParent:GetHeight()
+            local yOffset = top - parentHeight
+            local xOffset = left
+            if not WeeklyGoldTrackerDB.framePos then
+                WeeklyGoldTrackerDB.framePos = {}
+            end
+            WeeklyGoldTrackerDB.framePos.x = xOffset
+            WeeklyGoldTrackerDB.framePos.y = yOffset
+            -- 保存位置提示已屏蔽
+            -- print(string.format("|cFF00FF00[WGT] 保存窗口位置: x=%.1f, y=%.1f|r", xOffset, yOffset))
+        else
+            -- 错误提示已屏蔽
+            -- print("|cFFFF0000[WGT] 无法获取窗口位置，保存失败|r")
+        end
+    end)
+
+    mainFrame:SetFrameStrata("DIALOG")
+    mainFrame:EnableKeyboard(true)
+    mainFrame:SetPropagateKeyboardInput(true)
+    mainFrame:SetScript("OnKeyDown", function(self, key)
+        if key == "ESCAPE" then
+            self:Hide()
+        end
+    end)
+
+    -- 标题
+    local title = mainFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOP", 0, -10)
+    title:SetText(L.PLUGIN_NAME or "每周金币任务追踪器")
+
+    -- 关闭按钮
+    local close = CreateFrame("Button", nil, mainFrame, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", -5, -5)
+    close:SetScript("OnClick", function() mainFrame:Hide() end)
+
+    -- 更新按钮
+    local updateBtn = CreateFrame("Button", nil, mainFrame, "UIPanelButtonTemplate")
+    updateBtn:SetSize(100, 25)
+    updateBtn:SetPoint("TOP", title, "BOTTOM", 0, -10)
+    updateBtn:SetText(L.UPDATE_CURRENT or "更新当前角色")
+    updateBtn:SetScript("OnClick", function()
+        WGT.PerformWeeklyReset()
+        WGT.UpdateCurrentCharacterData(false)
+        RefreshTable()
+    end)
+
+    -- 刷新按钮
+    local refreshBtn = CreateFrame("Button", nil, mainFrame, "UIPanelButtonTemplate")
+    refreshBtn:SetSize(80, 25)
+    refreshBtn:SetPoint("LEFT", updateBtn, "RIGHT", 10, 0)
+    refreshBtn:SetText(L.REFRESH or "刷新")
+    refreshBtn:SetScript("OnClick", RefreshTable)
+
+    -- ★ 两行世界任务显示
+    local wqText1 = mainFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    wqText1:SetPoint("LEFT", refreshBtn, "RIGHT", 20, 6)
+    wqText1:SetText("")
+    wqText1:SetTextColor(1, 1, 1)
+    mainFrame.wqText1 = wqText1
+
+    local wqText2 = mainFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    wqText2:SetPoint("LEFT", refreshBtn, "RIGHT", 20, 26)
+    wqText2:SetText("")
+    wqText2:SetTextColor(1, 1, 1)
+    mainFrame.wqText2 = wqText2
+
+    -- ★ 更新世界任务信息
+    local function UpdateWorldQuestInfo()
+        local questIds = WGT.GetWorldQuestIds()
+        if not questIds or #questIds == 0 then
+            mainFrame.wqText1:SetText((L.WORLD_QUEST_LABEL or "逃课世界任务") .. ": 未配置")
+            mainFrame.wqText1:SetTextColor(0.5, 0.5, 0.5)
+            mainFrame.wqText2:SetText("")
+            return
+        end
+
+        local nameMap = L.WORLD_QUEST_NAMES or {}
+        local prefix = L.WORLD_QUEST_LABEL or "逃课世界任务"
+
+        local displayCount = math.min(#questIds, 2)
+        for i = 1, displayCount do
+            local qid = questIds[i]
+            local textObj = (i == 1) and mainFrame.wqText1 or mainFrame.wqText2
+            if not qid or qid <= 0 then
+                textObj:SetText("")
+                textObj:SetTextColor(0.5, 0.5, 0.5)
+            else
+                local questName = nameMap[qid] or tostring(qid)
+                local statusText = ""
+                local color = {0.5, 0.5, 0.5}
+
+                if C_TaskQuest and C_TaskQuest.IsActive then
+                    local active = C_TaskQuest.IsActive(qid)
+                    if active then
+                        local seconds = C_TaskQuest.GetQuestTimeLeftSeconds(qid)
+                        if seconds and seconds > 0 then
+                            local minutes = math.floor(seconds / 60)
+                            local secs = math.floor(seconds % 60)
+                            statusText = string.format(L.WORLD_QUEST_ACTIVE_REMAIN, minutes, secs)
+                            color = {0, 1, 0}
+                        else
+                            statusText = L.WORLD_QUEST_EXPIRING
+                            color = {1, 0.5, 0}
+                        end
+                    else
+                        statusText = L.WORLD_QUEST_INACTIVE
+                        color = {0.5, 0.5, 0.5}
+                    end
+                else
+                    statusText = L.WORLD_QUEST_API_UNAVAILABLE
+                    color = {0.5, 0.5, 0.5}
+                end
+
+                textObj:SetText(string.format("%s: %s: %s", prefix, questName, statusText))
+                textObj:SetTextColor(color[1], color[2], color[3])
+            end
+        end
+
+        if #questIds < 2 then
+            mainFrame.wqText2:SetText("")
+        end
+    end
+
+    -- 窗口显示时启动定时器
+    mainFrame:SetScript("OnShow", function(self)
+        UpdateWorldQuestInfo()
+        if self.timer then self.timer:Cancel() end
+        self.timer = C_Timer.NewTicker(1, UpdateWorldQuestInfo)
+    end)
+    mainFrame:SetScript("OnHide", function(self)
+        if self.timer then
+            self.timer:Cancel()
+            self.timer = nil
+        end
+    end)
+
+    -- 固定总计行
+    local totalRowY = -55
+    local totalRow = CreateFrame("Frame", nil, mainFrame, "BackdropTemplate")
+    totalRow:SetSize(mainFrame:GetWidth() - 40, 28)
+    totalRow:SetPoint("TOPLEFT", 20, totalRowY)
+    totalRow:SetBackdrop({bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", tile = false})
+    totalRow:SetBackdropColor(0.2, 0.2, 0.4, 0.8)
+
+    local totalLabel = totalRow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    totalLabel:SetPoint("LEFT", 10, 0)
+    totalLabel:SetText(L.TOTAL_LABEL or "总  计")
+    totalLabel:SetTextColor(1, 1, 1)
+
+    local totalGoldText = totalRow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    totalGoldText:SetPoint("RIGHT", -10, 0)
+    totalGoldText:SetText("0")
+    totalGoldText:SetTextColor(1, 1, 0)
+
+    mainFrame.totalRow = totalRow
+    mainFrame.totalGoldText = totalGoldText
+
+    -- 表头位置
+    local headerY = totalRowY - 35
+
+    local taskLabels = WGT.GetTaskLabels()
+    local colWidths = {
+        seq = 40,
+        name = 120,
+        class = 90,
+        level = 50,
+        vault = 60,
+        tasks = 65,
+        gold = 200,
+    }
+    local totalWidth = mainFrame:GetWidth() - 40
+    local fixedWidth = colWidths.seq + colWidths.name + colWidths.class + colWidths.level + colWidths.vault + colWidths.gold
+    local taskColWidth = math.floor((totalWidth - fixedWidth) / #taskLabels)
+    taskColWidth = math.min(taskColWidth, 80)
+    taskColWidth = math.max(taskColWidth, 55)
+
+    -- 列头按钮
+    local headers = {}
+    local function CreateHeader(text, field, xOffset, width, isDisabled)
+        local btn = CreateFrame("Button", nil, mainFrame)
+        btn:SetSize(width, 40)
+        btn:SetPoint("TOPLEFT", 10 + xOffset, headerY)
+        btn.field = field
+        btn:SetScript("OnClick", function()
+            if sortField == field then
+                sortAscending = not sortAscending
+            else
+                sortField = field
+                sortAscending = true
+            end
+            RefreshTable()
+        end)
+
+        if isDisabled then
+            local line1 = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            line1:SetPoint("TOP", btn, "TOP", 0, -5)
+            line1:SetText(text)
+            local line2 = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            line2:SetPoint("TOP", line1, "BOTTOM", 0, -2)
+            line2:SetText(L.UNSET or "(未设置)")
+            btn.line1 = line1
+            btn.line2 = line2
+        else
+            local label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            label:SetPoint("CENTER", btn, "CENTER", 0, 0)
+            label:SetText(text)
+            btn.label = label
+        end
+
+        btn.arrow = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        btn.arrow:SetPoint("LEFT", btn, "RIGHT", 2, 0)
+        btn.arrow:SetText("")
+        table.insert(headers, btn)
+        return btn
+    end
+
+    local x = 0
+    CreateHeader(L.COL_SEQ or "#", "seq", x, colWidths.seq, false)
+    x = x + colWidths.seq
+    CreateHeader(L.COL_NAME or "姓名", "name", x, colWidths.name, false)
+    x = x + colWidths.name
+    CreateHeader(L.COL_CLASS or "职业", "class", x, colWidths.class, false)
+    x = x + colWidths.class
+    CreateHeader(L.COL_LEVEL or "等级", "level", x, colWidths.level, false)
+    x = x + colWidths.level
+    CreateHeader(L.COL_VAULT or "宝库", "vault", x, colWidths.vault, false)
+    x = x + colWidths.vault
+
+    for i, info in ipairs(taskLabels) do
+        local text = info.disabled and info.label or info.label
+        local isDisabled = info.disabled or false
+        CreateHeader(text, info.id, x, taskColWidth, isDisabled)
+        x = x + taskColWidth
+    end
+
+    CreateHeader(L.COL_GOLD or "金币", "gold", x, colWidths.gold, false)
+    x = x + colWidths.gold
+
+    -- 滚动区域
+    local scrollFrame = CreateFrame("ScrollFrame", nil, mainFrame, "UIPanelScrollFrameTemplate")
+    scrollFrame:SetPoint("TOPLEFT", 10, headerY - 50)
+    scrollFrame:SetPoint("BOTTOMRIGHT", -10, 10)
+
+    local scrollChild = CreateFrame("Frame")
+    scrollFrame:SetScrollChild(scrollChild)
+    scrollChild:SetWidth(scrollFrame:GetWidth() - 20)
+
+    mainFrame.scrollChild = scrollChild
+    mainFrame.headers = headers
+    mainFrame.colWidths = colWidths
+    mainFrame.taskColWidth = taskColWidth
+
+    -- ====== 刷新表格函数 ======
+    function RefreshTable()
+        WGT.PerformWeeklyReset()
+
+        for _, btn in ipairs(headers) do
+            if btn.field == sortField then
+                btn.arrow:SetText(sortAscending and " ↑" or " ↓")
+            else
+                btn.arrow:SetText("")
+            end
+        end
+
+        for _, child in ipairs({scrollChild:GetChildren()}) do
+            child:Hide()
+            child:SetParent(nil)
+        end
+
+        local allChars = WGT.GetAllCharacters()
+        if #allChars == 0 then
+            local empty = scrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            empty:SetPoint("CENTER")
+            empty:SetText(L.MSG_NO_RECORD or "尚无角色数据，请先登录各角色")
+            mainFrame.totalGoldText:SetText("0")
+            return
+        end
+
+        local currentKey = WGT.GetCharacterKey()
+        local currentEntry = nil
+        local otherEntries = {}
+        for _, entry in ipairs(allChars) do
+            if entry.key == currentKey then
+                currentEntry = entry
+            else
+                table.insert(otherEntries, entry)
+            end
+        end
+
+        if #otherEntries > 0 then
+            WGT.SortCharacters(otherEntries, sortField, sortAscending)
+        end
+
+        local displayList = {}
+        if currentEntry then
+            table.insert(displayList, currentEntry)
+        end
+        for _, entry in ipairs(otherEntries) do
+            table.insert(displayList, entry)
+        end
+        if not currentEntry then
+            displayList = allChars
+            WGT.SortCharacters(displayList, sortField, sortAscending)
+        end
+
+        local seqW = colWidths.seq
+        local nameW = colWidths.name
+        local classW = colWidths.class
+        local levelW = colWidths.level
+        local vaultW = colWidths.vault
+        local taskW = taskColWidth
+        local goldW = colWidths.gold
+
+        local y = 0
+        local totalGoldAll = 0
+
+        for idx, entry in ipairs(displayList) do
+            local row = CreateFrame("Button", nil, scrollChild, "BackdropTemplate")
+            row:SetSize(scrollChild:GetWidth(), 24)
+            row:SetPoint("TOPLEFT", 0, -y)
+
+            if entry.key == currentKey then
+                row:SetBackdrop({bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", tile = false})
+                row:SetBackdropColor(0.2, 0.4, 0.8, 0.3)
+            elseif idx % 2 == 0 then
+                row:SetBackdrop({bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", tile = false})
+                row:SetBackdropColor(0.2, 0.2, 0.2, 0.4)
+            end
+
+            local data = entry.data
+            local xOff = 0
+
+            -- 序号
+            local seqText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            seqText:SetPoint("LEFT", xOff + 5, 0)
+            seqText:SetWidth(seqW - 5)
+            seqText:SetJustifyH("CENTER")
+            seqText:SetText(tostring(idx))
+            xOff = xOff + seqW
+
+            -- 姓名
+            local nameText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            nameText:SetPoint("LEFT", xOff + 5, 0)
+            nameText:SetWidth(nameW - 10)
+            nameText:SetText(data.name or "?")
+            xOff = xOff + nameW
+
+            -- 职业
+            local classText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            classText:SetPoint("LEFT", xOff + 5, 0)
+            classText:SetWidth(classW - 10)
+            local class = data.class or ""
+            local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class:upper()]
+            if color then
+                classText:SetTextColor(color.r, color.g, color.b)
+            else
+                classText:SetTextColor(1, 1, 1)
+            end
+            classText:SetText(class)
+            xOff = xOff + classW
+
+            -- 等级
+            local levelText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            levelText:SetPoint("LEFT", xOff + 5, 0)
+            levelText:SetWidth(levelW - 10)
+            levelText:SetText(tostring(data.level or 0))
+            xOff = xOff + levelW
+
+            -- 宝库
+            local vaultText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            vaultText:SetPoint("LEFT", xOff + 5, 0)
+            vaultText:SetWidth(vaultW - 10)
+            local vaultClaim = data.vaultClaimable
+            if vaultClaim == nil then
+                vaultText:SetText(L.UNKNOWN or "未知")
+                vaultText:SetTextColor(0.5, 0.5, 0.5)
+            else
+                vaultText:SetText(vaultClaim and L.VAULT_YES or L.VAULT_NO)
+                if vaultClaim then
+                    vaultText:SetTextColor(0, 1, 0)
+                else
+                    vaultText:SetTextColor(1, 0, 0)
+                end
+            end
+            xOff = xOff + vaultW
+
+            -- 任务列
+            local taskLabels = WGT.GetTaskLabels()
+            for i, info in ipairs(taskLabels) do
+                local taskText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                taskText:SetPoint("LEFT", xOff + 5, 0)
+                taskText:SetWidth(taskW - 10)
+                local taskID = info.id
+                if taskID and taskID ~= nil then
+                    local done = data.tasks[taskID]
+                    if done == nil then
+                        taskText:SetText(L.UNKNOWN or "未知")
+                        taskText:SetTextColor(0.5, 0.5, 0.5)
+                    else
+                        taskText:SetText(done and L.TASK_DONE or L.TASK_UNDONE)
+                        if done then
+                            taskText:SetTextColor(0, 1, 0)
+                        else
+                            taskText:SetTextColor(1, 0, 0)
+                        end
+                    end
+                else
+                    taskText:SetText("-")
+                    taskText:SetTextColor(0.5, 0.5, 0.5)
+                end
+                xOff = xOff + taskW
+            end
+
+            -- 金币
+            local goldText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            goldText:SetPoint("LEFT", xOff + 5, 0)
+            goldText:SetWidth(goldW - 10)
+            goldText:SetJustifyH("RIGHT")
+            local goldAmount = data.gold
+            if goldAmount and goldAmount > 0 then
+                goldText:SetText(FormatMoney(goldAmount))
+                goldText:SetTextColor(1, 1, 0)
+                totalGoldAll = totalGoldAll + goldAmount
+            else
+                goldText:SetText("0")
+                goldText:SetTextColor(0.5, 0.5, 0.5)
+            end
+            xOff = xOff + goldW
+
+            y = y + 30
+        end
+
+        mainFrame.totalGoldText:SetText(FormatMoney(totalGoldAll))
+        scrollChild:SetHeight(y)
+
+        UpdateWorldQuestInfo()
+    end
+
+    mainFrame:Hide()
+end
+
+_G["WGT_ToggleMainFrame"] = ToggleMainFrame
+_G["RefreshTable"] = RefreshTable
+_G["ResetFramePosition"] = ResetFramePosition

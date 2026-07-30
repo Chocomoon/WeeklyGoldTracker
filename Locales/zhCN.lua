@@ -1,0 +1,66 @@
+local L = {
+    PLUGIN_NAME = "每周金币任务追踪器",
+    MINIMAP_TOOLTIP = "点击打开主窗口",
+    
+    -- 表格列头
+    COL_SEQ = "序号",
+    COL_NAME = "姓名",
+    COL_CLASS = "职业",
+    COL_LEVEL = "等级",
+    COL_VAULT = "低保",
+    COL_GOLD = "金币",
+    COL_TASK1 = "周常",
+    COL_TASK2 = "符文石",
+    COL_TASK3 = "7神器",
+    COL_TASK4 = "敦敦",
+    COL_TASK5 = "任务5",
+    
+    -- 状态文字
+    VAULT_YES = "是",
+    VAULT_NO = "否",
+    TASK_DONE = "是",
+    TASK_UNDONE = "否",
+    UNKNOWN = "未知",
+    UNSET = "(未设置)",
+    
+    -- 按钮文字
+    UPDATE_CURRENT = "更新当前角色",
+    REFRESH = "刷新",
+    ADD_BUTTON = "添加",
+    DELETE_BUTTON = "删除",
+    CONFIRM = "确定",
+    
+    -- 配置界面
+    CONFIG_TITLE = "每周金币任务追踪器设置",
+    CONFIG_TASK_SECTION = "任务配置 (可自定义名称和ID):",
+    CONFIG_TASK_LABEL = "任务%d:",
+    CONFIG_WORLD_QUEST_LABEL = "逃课世界任务ID (最多2个，用于主界面显示):",
+    CONFIG_WORLD_QUEST_ITEM = "世界任务%d ID:",
+    CONFIG_WORLD_QUEST_SAVED = "世界任务%d ID 已保存: %s",
+    CONFIG_TASK_SAVED = "任务%d 已保存: 名称=%s, ID=%s",
+    CONFIG_TASK5 = "任务5 ID",
+    CONFIG_SAVED = "设置已保存",
+    CONFIG_NOTE = "修改后点击「确定」保存，无需重启界面。",
+    CONFIG_ROLE_LIST_TITLE = "已追踪角色 (点击列头排序，点击右侧删除):",
+    CONFIG_DELETE_SUCCESS = "已删除角色 %s",
+    TOTAL_LABEL = "总  计",
+    
+    -- 消息
+    MSG_UPDATED = "已更新当前角色数据",
+    MSG_NO_RECORD = "尚无角色数据，请先登录各角色",
+    
+    -- 世界任务
+    WORLD_QUEST_LABEL = "逃课世界任务",
+    WORLD_QUEST_ACTIVE_REMAIN = "激活 剩余 %d分%d秒",
+    WORLD_QUEST_EXPIRING = "激活 即将过期",
+    WORLD_QUEST_INACTIVE = "未激活",
+    WORLD_QUEST_API_UNAVAILABLE = "API不可用",
+    WORLD_QUEST_NAMES = {
+        [96400] = "纠缠腐蚀",
+        [96548] = "孢子分榜首",
+    },
+}
+
+if GetLocale() == "zhCN" then
+    _G["WeeklyGoldTracker_Locale"] = L
+end

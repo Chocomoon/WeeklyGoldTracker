@@ -1,0 +1,403 @@
+-- Core.lua - 核心功能：数据管理、任务检测、宝库状态
+local addonName = "WeeklyGoldTracker"
+local L = _G["WeeklyGoldTracker_Locale"] or {}
+local debug = false
+
+function ToggleDebug()
+    debug = not debug
+    if debug then
+        print("|cFF00FF00[WGT] 调试模式已开启|r")
+    else
+        print("|cFFFF0000[WGT] 调试模式已关闭|r")
+    end
+end
+
+-- 全局数据库
+WeeklyGoldTrackerDB = WeeklyGoldTrackerDB or {
+    version = 1,
+    characters = {},
+    config = {
+        tasks = nil,
+        worldQuestIds = { 96548, 96433 },  -- 默认值，将被 InitTaskConfig 自动升级
+        task5 = nil,
+    },
+    weekResetDate = nil,
+    lastResetTime = nil,
+    lastResetTimeStr = nil,
+}
+
+-- ★ 初始化任务配置
+local function InitTaskConfig()
+    local config = WeeklyGoldTrackerDB.config
+    if not config.tasks then
+        config.tasks = {
+            { id = 93913, name = L.COL_TASK1 or "周常" },
+            { id = 90574, name = L.COL_TASK2 or "符文石" },
+            { id = 92713, name = L.COL_TASK3 or "7神器" },
+            { id = 89507, name = L.COL_TASK4 or "敦敦" },
+            { id = nil,   name = L.COL_TASK5 or "任务5" },
+        }
+    else
+        for i, task in ipairs(config.tasks) do
+            if not task.name then
+                task.name = L["COL_TASK"..i] or ("任务"..i)
+            end
+            if not task.id then
+                task.id = nil
+            end
+        end
+        while #config.tasks < 5 do
+            local idx = #config.tasks + 1
+            table.insert(config.tasks, { id = nil, name = L["COL_TASK"..idx] or ("任务"..idx) })
+        end
+    end
+    if config.task5 and config.task5 > 0 then
+        if not config.tasks[5].id or config.tasks[5].id == 0 then
+            config.tasks[5].id = config.task5
+        end
+        config.task5 = nil
+    end
+
+    -- ★ 处理世界任务ID：若数据库为空则设为默认，若含旧ID 96433 则自动升级
+    if not config.worldQuestIds or #config.worldQuestIds == 0 then
+        config.worldQuestIds = { 96548, 96400 }
+    else
+        local upgraded = false
+        for i, id in ipairs(config.worldQuestIds) do
+            if id == 96433 then
+                config.worldQuestIds[i] = 96400
+                upgraded = true
+                break
+            end
+        end
+        if upgraded then
+            print("|cFF00FF00[WGT] 世界任务ID已自动升级: 96433 -> 96400|r")
+        end
+    end
+end
+
+function GetConfiguredQuests()
+    InitTaskConfig()
+    return WeeklyGoldTrackerDB.config.tasks
+end
+
+function GetWorldQuestIds()
+    InitTaskConfig()
+    return WeeklyGoldTrackerDB.config.worldQuestIds
+end
+
+function SetTaskConfig(tasks)
+    WeeklyGoldTrackerDB.config.tasks = tasks
+end
+
+function SetWorldQuestIds(ids)
+    WeeklyGoldTrackerDB.config.worldQuestIds = ids
+end
+
+-- ★ 获取本周四 07:00 的 Unix 时间戳
+local function GetThursdayStart()
+    local now = time()
+    local t = date("*t", now)
+    local daysToThursday = (t.wday - 5 + 7) % 7
+    local dt = now - daysToThursday * 86400
+    local target = date("*t", dt)
+    target.hour = 7
+    target.min = 0
+    target.sec = 0
+    return time(target)
+end
+
+local function GetNextThursdayEnd()
+    local start = GetThursdayStart()
+    return start + 7 * 86400 - 1
+end
+
+-- ★ 全局重置逻辑
+function PerformWeeklyReset()
+    InitTaskConfig()
+    local now = time()
+    local cycleStart = GetThursdayStart()
+    local cycleEnd = GetNextThursdayEnd()
+
+    if now < cycleStart or now > cycleEnd then
+        if debug then print("[WGT] 当前时间不在重置周期内，跳过重置") end
+        return
+    end
+
+    local lastReset = WeeklyGoldTrackerDB.lastResetTime
+    if lastReset and lastReset >= cycleStart and lastReset <= cycleEnd then
+        if debug then
+            local str = WeeklyGoldTrackerDB.lastResetTimeStr or date("%Y-%m-%d %H:%M:%S", lastReset)
+            print("[WGT] 本周周期内已重置过 (", str, ")，跳过")
+        end
+        return
+    end
+
+    local tasks = GetConfiguredQuests()
+    for _, data in pairs(WeeklyGoldTrackerDB.characters) do
+        if not data.tasks then data.tasks = {} end
+        for _, task in ipairs(tasks) do
+            if task.id and task.id > 0 then
+                data.tasks[task.id] = false
+            end
+        end
+    end
+
+    WeeklyGoldTrackerDB.lastResetTime = now
+    WeeklyGoldTrackerDB.lastResetTimeStr = date("%Y-%m-%d %H:%M:%S", now)
+    WeeklyGoldTrackerDB.weekResetDate = date("%Y-%m-%d", now)
+
+    if debug then
+        print("[WGT] 执行全局重置，时间:", WeeklyGoldTrackerDB.lastResetTimeStr)
+    end
+end
+
+-- 获取当前角色唯一标识
+local function GetCharacterKey()
+    return UnitName("player") .. "-" .. GetRealmName()
+end
+
+-- 更新当前角色的数据
+function UpdateCurrentCharacterData(silent)
+    silent = silent or false
+    local key = GetCharacterKey()
+    if not key then return end
+
+    local charData = WeeklyGoldTrackerDB.characters[key] or {}
+    charData.name = UnitName("player")
+    charData.realm = GetRealmName()
+    charData.class = select(2, UnitClass("player"))
+    charData.level = UnitLevel("player")
+    charData.gold = GetMoney() or 0
+    charData.lastLogin = time()
+
+    charData.tasks = charData.tasks or {}
+    local tasks = GetConfiguredQuests()
+    for _, task in ipairs(tasks) do
+        local mainID = task.id
+        if mainID and mainID > 0 then
+            if mainID == 90574 then
+                local multiIds = {90573,90574,90575,90576}
+                local anyDone = false
+                for _, qid in ipairs(multiIds) do
+                    if C_QuestLog.IsQuestFlaggedCompleted(qid) then
+                        anyDone = true
+                        break
+                    end
+                end
+                charData.tasks[mainID] = anyDone
+            else
+                local done = C_QuestLog.IsQuestFlaggedCompleted(mainID)
+                if done == nil then
+                    local start, duration = GetSpellCooldown(mainID)
+                    if start and duration then
+                        done = (duration == 0 or start + duration <= time())
+                    else
+                        done = false
+                    end
+                end
+                charData.tasks[mainID] = done
+            end
+        end
+    end
+
+    charData.vaultClaimable = CheckVaultClaimable()
+
+    WeeklyGoldTrackerDB.characters[key] = charData
+    if not silent then
+        print(L.MSG_UPDATED or "已更新当前角色数据")
+    end
+end
+
+function CheckVaultClaimable()
+    if C_WeeklyRewards and C_WeeklyRewards.HasAvailableRewards then
+        return C_WeeklyRewards.HasAvailableRewards() == true
+    end
+    return false
+end
+
+function GetAllCharacters()
+    local list = {}
+    for key, data in pairs(WeeklyGoldTrackerDB.characters) do
+        table.insert(list, { key = key, data = data })
+    end
+    return list
+end
+
+function RemoveCharacter(key)
+    if not key then return false end
+    if WeeklyGoldTrackerDB.characters[key] then
+        WeeklyGoldTrackerDB.characters[key] = nil
+        return true
+    end
+    return false
+end
+
+function GetTaskLabels()
+    local labels = {}
+    local tasks = GetConfiguredQuests()
+    for _, task in ipairs(tasks) do
+        table.insert(labels, {
+            id = task.id,
+            label = task.name or ("任务".._),
+            multi = (task.id == 90574)
+        })
+    end
+    return labels
+end
+
+function SortCharacters(list, field, ascending)
+    table.sort(list, function(a, b)
+        local va, vb
+        if field == "name" then
+            va = a.data.name
+            vb = b.data.name
+        elseif field == "class" then
+            va = a.data.class or ""
+            vb = b.data.class or ""
+        elseif field == "level" then
+            va = a.data.level or 0
+            vb = b.data.level or 0
+        elseif field == "vault" then
+            va = a.data.vaultClaimable and 1 or 0
+            vb = b.data.vaultClaimable and 1 or 0
+        elseif type(field) == "number" then
+            va = a.data.tasks[field] and 1 or 0
+            vb = b.data.tasks[field] and 1 or 0
+        else
+            return false
+        end
+        if ascending then
+            return va < vb
+        else
+            return va > vb
+        end
+    end)
+end
+
+function GetFixedQuestIds()
+    local ids = {}
+    local tasks = GetConfiguredQuests()
+    for _, task in ipairs(tasks) do
+        if task.id and task.id > 0 then
+            table.insert(ids, task.id)
+        end
+    end
+    return ids
+end
+
+local function EnsureLastResetTimeStr()
+    local db = WeeklyGoldTrackerDB
+    if db.lastResetTime and not db.lastResetTimeStr then
+        db.lastResetTimeStr = date("%Y-%m-%d %H:%M:%S", db.lastResetTime)
+    end
+end
+
+-- ================= 小地图按钮 =================
+local minimapButton = nil
+function CreateMinimapButton()
+    if minimapButton then return end
+    minimapButton = CreateFrame("Button", "WeeklyGoldTrackerMinimapButton", Minimap)
+    minimapButton:SetSize(32, 32)
+    minimapButton:SetPoint("TOPRIGHT", Minimap, "TOPLEFT", -5, -5)
+    minimapButton:SetMovable(true)
+    minimapButton:SetClampedToScreen(true)
+
+    local bg = minimapButton:CreateTexture(nil, "BACKGROUND")
+    bg:SetTexture("Interface\\Minimap\\UI-Minimap-Button-Background")
+    bg:SetAllPoints()
+
+    local icon = minimapButton:CreateTexture(nil, "ARTWORK")
+    icon:SetAllPoints()
+    icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
+    icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+
+    minimapButton:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText(L.PLUGIN_NAME or "每周金币任务追踪器")
+        GameTooltip:AddLine((L.MINIMAP_TOOLTIP or "点击打开主窗口"), nil, nil, nil, true)
+        GameTooltip:Show()
+    end)
+    minimapButton:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    minimapButton:SetScript("OnClick", function()
+        if WGT_ToggleMainFrame then
+            WGT_ToggleMainFrame()
+        end
+    end)
+    minimapButton:RegisterForDrag("LeftButton")
+    minimapButton:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    minimapButton:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+end
+
+-- ================= 事件监听 =================
+local f = CreateFrame("Frame")
+f:RegisterEvent("PLAYER_LOGIN")
+f:RegisterEvent("PLAYER_ENTERING_WORLD")
+f:RegisterEvent("QUEST_LOG_UPDATE")
+
+local updateCooldown = 0
+function OnQuestLogUpdate()
+    local now = time()
+    if now - updateCooldown < 1 then return end
+    updateCooldown = now
+    UpdateCurrentCharacterData(true)
+    if mainFrame and mainFrame:IsShown() then
+        RefreshTable()
+    end
+end
+
+f:SetScript("OnEvent", function(self, event, ...)
+    if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
+        InitTaskConfig()
+        EnsureLastResetTimeStr()
+        PerformWeeklyReset()
+        UpdateCurrentCharacterData(true)
+        CreateMinimapButton()
+    elseif event == "QUEST_LOG_UPDATE" then
+        OnQuestLogUpdate()
+    end
+end)
+
+-- 斜杠命令
+SLASH_WEEKLYGOLD1 = "/wgt"
+SLASH_WEEKLYGOLD2 = "/weeklygold"
+SlashCmdList["WEEKLYGOLD"] = function()
+    if WGT_ToggleMainFrame then
+        WGT_ToggleMainFrame()
+    end
+end
+
+SLASH_WGTDEBUG1 = "/wgtdebug"
+SlashCmdList["WGTDEBUG"] = function()
+    ToggleDebug()
+end
+
+-- ★ 重置主窗口位置命令
+SLASH_WGT_RESETPOS1 = "/wgtresetpos"
+SlashCmdList["WGT_RESETPOS"] = function()
+    if ResetFramePosition then
+        ResetFramePosition()
+    else
+        print("|cFFFF0000[WGT] 重置位置函数未加载，请重载界面|r")
+    end
+end
+
+-- 暴露全局
+_G["WeeklyGoldTracker"] = {
+    UpdateCurrentCharacterData = UpdateCurrentCharacterData,
+    GetAllCharacters = GetAllCharacters,
+    GetTaskLabels = GetTaskLabels,
+    SortCharacters = SortCharacters,
+    CheckVaultClaimable = CheckVaultClaimable,
+    GetCharacterKey = GetCharacterKey,
+    GetFixedQuestIds = GetFixedQuestIds,
+    ToggleDebug = ToggleDebug,
+    PerformWeeklyReset = PerformWeeklyReset,
+    GetConfiguredQuests = GetConfiguredQuests,
+    SetTaskConfig = SetTaskConfig,
+    GetWorldQuestIds = GetWorldQuestIds,
+    SetWorldQuestIds = SetWorldQuestIds,
+    RemoveCharacter = RemoveCharacter,
+}

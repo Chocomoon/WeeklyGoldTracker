@@ -1,0 +1,66 @@
+local L = {
+    PLUGIN_NAME = "Weekly Gold Quest Tracker",
+    MINIMAP_TOOLTIP = "Click to open main window",
+    
+    -- Table headers
+    COL_SEQ = "#",
+    COL_NAME = "Name",
+    COL_CLASS = "Class",
+    COL_LEVEL = "Level",
+    COL_VAULT = "Vault",
+    COL_GOLD = "Gold",
+    COL_TASK1 = "Weekly",
+    COL_TASK2 = "Rune Stone",
+    COL_TASK3 = "7 Relics",
+    COL_TASK4 = "Dundun",
+    COL_TASK5 = "Task 5",
+    
+    -- Status text
+    VAULT_YES = "Yes",
+    VAULT_NO = "No",
+    TASK_DONE = "Yes",
+    TASK_UNDONE = "No",
+    UNKNOWN = "Unknown",
+    UNSET = "(not set)",
+    
+    -- Buttons
+    UPDATE_CURRENT = "Update Current",
+    REFRESH = "Refresh",
+    ADD_BUTTON = "Add",
+    DELETE_BUTTON = "Delete",
+    CONFIRM = "Confirm",
+    
+    -- Config panel
+    CONFIG_TITLE = "Weekly Gold Tracker Settings",
+    CONFIG_TASK_SECTION = "Quest Configuration (customizable name and ID):",
+    CONFIG_TASK_LABEL = "Task %d:",
+    CONFIG_WORLD_QUEST_LABEL = "Skip World Quest IDs (max 2, for main window):",
+    CONFIG_WORLD_QUEST_ITEM = "World Quest %d ID:",
+    CONFIG_WORLD_QUEST_SAVED = "World Quest %d ID saved: %s",
+    CONFIG_TASK_SAVED = "Task %d saved: Name=%s, ID=%s",
+    CONFIG_TASK5 = "Task 5 ID",
+    CONFIG_SAVED = "Settings saved",
+    CONFIG_NOTE = "Click 'Confirm' to save changes, no reload needed.",
+    CONFIG_ROLE_LIST_TITLE = "Tracked Characters (click header to sort, click X to delete):",
+    CONFIG_DELETE_SUCCESS = "Deleted character %s",
+    TOTAL_LABEL = "Total",
+    
+    -- Messages
+    MSG_UPDATED = "Current character data updated",
+    MSG_NO_RECORD = "No character data yet, please log in each character",
+    
+    -- World quest
+    WORLD_QUEST_LABEL = "Skip World Quest",
+    WORLD_QUEST_ACTIVE_REMAIN = "Active, remaining %d min %d sec",
+    WORLD_QUEST_EXPIRING = "Active, expiring soon",
+    WORLD_QUEST_INACTIVE = "Inactive",
+    WORLD_QUEST_API_UNAVAILABLE = "API unavailable",
+    WORLD_QUEST_NAMES = {
+        [96400] = "Entangling Corruption",
+        [96548] = "Spore",
+    },
+}
+
+if GetLocale() == "enUS" or GetLocale() == "enGB" then
+    _G["WeeklyGoldTracker_Locale"] = L
+end
