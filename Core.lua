@@ -34,7 +34,7 @@ local function InitTaskConfig()
             { id = 93913, name = L.COL_TASK1 or "周常" },
             { id = 90574, name = L.COL_TASK2 or "符文石" },
             { id = 92713, name = L.COL_TASK3 or "7神器" },
-            { id = 89507, name = L.COL_TASK4 or "敦敦" },
+            { id = 89507, name = L.COL_TASK4 or "丰饶" },
             { id = nil,   name = L.COL_TASK5 or "任务5" },
         }
     else
@@ -202,6 +202,7 @@ function UpdateCurrentCharacterData(silent)
     end
 
     charData.vaultClaimable = CheckVaultClaimable()
+    charData.ilvl = GetAverageItemLevel()
 
     WeeklyGoldTrackerDB.characters[key] = charData
     if not silent then
@@ -258,9 +259,15 @@ function SortCharacters(list, field, ascending)
         elseif field == "level" then
             va = a.data.level or 0
             vb = b.data.level or 0
+        elseif field == "ilvl" then
+            va = a.data.ilvl or 0
+            vb = b.data.ilvl or 0
         elseif field == "vault" then
             va = a.data.vaultClaimable and 1 or 0
             vb = b.data.vaultClaimable and 1 or 0
+        elseif field == "gold" then
+            va = a.data.gold or 0
+            vb = b.data.gold or 0
         elseif type(field) == "number" then
             va = a.data.tasks[field] and 1 or 0
             vb = b.data.tasks[field] and 1 or 0

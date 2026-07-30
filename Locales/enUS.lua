@@ -7,6 +7,7 @@ local L = {
     COL_NAME = "Name",
     COL_CLASS = "Class",
     COL_LEVEL = "Level",
+    COL_ILVL = "iLvl",
     COL_VAULT = "Vault",
     COL_GOLD = "Gold",
     COL_TASK1 = "Weekly",

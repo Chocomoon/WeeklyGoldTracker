@@ -1,8 +1,8 @@
 ## Interface: 120007
 ## Title: 每周金币任务追踪器
 ## Notes: 追踪多角色每周任务和宝库状态
-## Version: 3.0
-## Author: 笑声迷人-雷鳞
+## Version: 3.0-choco
+## Author: 笑声迷人-雷鳞, Choco
 ## SavedVariables: WeeklyGoldTrackerDB
 ## IconTexture: Interface\Icons\INV_Misc_Coin_01
 

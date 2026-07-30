@@ -7,12 +7,13 @@ local L = {
     COL_NAME = "姓名",
     COL_CLASS = "職業",
     COL_LEVEL = "等級",
+    COL_ILVL = "裝等",
     COL_VAULT = "寶庫",
     COL_GOLD = "金幣",
     COL_TASK1 = "週常",
     COL_TASK2 = "符文石",
     COL_TASK3 = "7神器",
-    COL_TASK4 = "敦敦",
+    COL_TASK4 = "丰饶",
     COL_TASK5 = "任務5",
     
     -- 狀態文字

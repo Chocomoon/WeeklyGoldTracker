@@ -63,13 +63,12 @@ function CreateMainFrame()
     end
 
     mainFrame:SetBackdrop({
-        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-        tile = true, tileSize = 32, edgeSize = 32,
-        insets = { left = 8, right = 8, top = 8, bottom = 8 }
+        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+        edgeFile = "",
+        tile = false,
+        insets = { left = 2, right = 2, top = 2, bottom = 2 }
     })
-    mainFrame:SetBackdropColor(0, 0, 0, 0.9)
-    mainFrame:SetBackdropBorderColor(1, 1, 1, 0.8)
+    mainFrame:SetBackdropColor(0.08, 0.08, 0.12, 0.92)
     mainFrame:SetMovable(true)
     mainFrame:EnableMouse(true)
     mainFrame:RegisterForDrag("LeftButton")
@@ -118,11 +117,37 @@ function CreateMainFrame()
     close:SetPoint("TOPRIGHT", -5, -5)
     close:SetScript("OnClick", function() mainFrame:Hide() end)
 
+    local function StyleButton(btn)
+        btn:SetNormalFontObject("GameFontNormal")
+        btn:SetHighlightFontObject("GameFontHighlight")
+        local nt = btn:CreateTexture(nil, "BACKGROUND")
+        nt:SetColorTexture(0.15, 0.2, 0.3, 0.85)
+        nt:SetPoint("TOPLEFT", 1, -1)
+        nt:SetPoint("BOTTOMRIGHT", -1, 1)
+        btn:SetNormalTexture(nt)
+        local ht = btn:CreateTexture(nil, "BACKGROUND")
+        ht:SetColorTexture(0.25, 0.35, 0.55, 1)
+        ht:SetPoint("TOPLEFT", 1, -1)
+        ht:SetPoint("BOTTOMRIGHT", -1, 1)
+        btn:SetHighlightTexture(ht)
+        local pt = btn:CreateTexture(nil, "BACKGROUND")
+        pt:SetColorTexture(0.18, 0.28, 0.45, 1)
+        pt:SetPoint("TOPLEFT", 1, -1)
+        pt:SetPoint("BOTTOMRIGHT", -1, 1)
+        btn:SetPushedTexture(pt)
+    end
+
     -- 更新按钮
-    local updateBtn = CreateFrame("Button", nil, mainFrame, "UIPanelButtonTemplate")
-    updateBtn:SetSize(100, 25)
+    local updateBtn = CreateFrame("Button", nil, mainFrame)
+    updateBtn:SetSize(110, 26)
     updateBtn:SetPoint("TOP", title, "BOTTOM", 0, -10)
-    updateBtn:SetText(L.UPDATE_CURRENT or "更新当前角色")
+    StyleButton(updateBtn)
+    updateBtn.text = updateBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    updateBtn.text:SetPoint("CENTER")
+    updateBtn.text:SetText(L.UPDATE_CURRENT or "更新当前角色")
+    updateBtn.text:SetTextColor(0.9, 0.9, 0.95)
+    updateBtn:SetScript("OnEnter", function() updateBtn.text:SetTextColor(1, 1, 1) end)
+    updateBtn:SetScript("OnLeave", function() updateBtn.text:SetTextColor(0.9, 0.9, 0.95) end)
     updateBtn:SetScript("OnClick", function()
         WGT.PerformWeeklyReset()
         WGT.UpdateCurrentCharacterData(false)
@@ -130,10 +155,16 @@ function CreateMainFrame()
     end)
 
     -- 刷新按钮
-    local refreshBtn = CreateFrame("Button", nil, mainFrame, "UIPanelButtonTemplate")
-    refreshBtn:SetSize(80, 25)
-    refreshBtn:SetPoint("LEFT", updateBtn, "RIGHT", 10, 0)
-    refreshBtn:SetText(L.REFRESH or "刷新")
+    local refreshBtn = CreateFrame("Button", nil, mainFrame)
+    refreshBtn:SetSize(80, 26)
+    refreshBtn:SetPoint("LEFT", updateBtn, "RIGHT", 12, 0)
+    StyleButton(refreshBtn)
+    refreshBtn.text = refreshBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    refreshBtn.text:SetPoint("CENTER")
+    refreshBtn.text:SetText(L.REFRESH or "刷新")
+    refreshBtn.text:SetTextColor(0.9, 0.9, 0.95)
+    refreshBtn:SetScript("OnEnter", function() refreshBtn.text:SetTextColor(1, 1, 1) end)
+    refreshBtn:SetScript("OnLeave", function() refreshBtn.text:SetTextColor(0.9, 0.9, 0.95) end)
     refreshBtn:SetScript("OnClick", RefreshTable)
 
     -- ★ 两行世界任务显示
@@ -249,12 +280,13 @@ function CreateMainFrame()
         name = 120,
         class = 90,
         level = 50,
+        ilvl = 55,
         vault = 60,
         tasks = 65,
         gold = 200,
     }
     local totalWidth = mainFrame:GetWidth() - 40
-    local fixedWidth = colWidths.seq + colWidths.name + colWidths.class + colWidths.level + colWidths.vault + colWidths.gold
+    local fixedWidth = colWidths.seq + colWidths.name + colWidths.class + colWidths.level + colWidths.ilvl + colWidths.vault + colWidths.gold
     local taskColWidth = math.floor((totalWidth - fixedWidth) / #taskLabels)
     taskColWidth = math.min(taskColWidth, 80)
     taskColWidth = math.max(taskColWidth, 55)
@@ -308,6 +340,8 @@ function CreateMainFrame()
     -- x = x + colWidths.class  -- 隐藏职业栏
     CreateHeader(L.COL_LEVEL or "等级", "level", x, colWidths.level, false)
     x = x + colWidths.level
+    CreateHeader(L.COL_ILVL or "装等", "ilvl", x, colWidths.ilvl, false)
+    x = x + colWidths.ilvl
     CreateHeader(L.COL_VAULT or "宝库", "vault", x, colWidths.vault, false)
     x = x + colWidths.vault
 
@@ -392,6 +426,7 @@ function CreateMainFrame()
         local nameW = colWidths.name
         local classW = colWidths.class
         local levelW = colWidths.level
+        local ilvlW = colWidths.ilvl
         local vaultW = colWidths.vault
         local taskW = taskColWidth
         local goldW = colWidths.gold
@@ -457,6 +492,20 @@ function CreateMainFrame()
             levelText:SetWidth(levelW - 10)
             levelText:SetText(tostring(data.level or 0))
             xOff = xOff + levelW
+
+            -- 装等
+            local ilvlText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            ilvlText:SetPoint("LEFT", xOff + 5, 0)
+            ilvlText:SetWidth(ilvlW - 10)
+            local ilvl = data.ilvl
+            if ilvl == nil then
+                ilvlText:SetText(L.UNKNOWN or "未知")
+                ilvlText:SetTextColor(0.5, 0.5, 0.5)
+            else
+                ilvlText:SetText(string.format("%.1f", ilvl))
+                ilvlText:SetTextColor(0, 0.8, 1)
+            end
+            xOff = xOff + ilvlW
 
             -- 宝库
             local vaultText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
