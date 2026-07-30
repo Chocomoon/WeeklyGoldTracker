@@ -220,7 +220,7 @@ function CreateMainFrame()
     end)
 
     -- 固定总计行
-    local totalRowY = -55
+    local totalRowY = -75  -- 总计下移20px
     local totalRow = CreateFrame("Frame", nil, mainFrame, "BackdropTemplate")
     totalRow:SetSize(mainFrame:GetWidth() - 40, 28)
     totalRow:SetPoint("TOPLEFT", 20, totalRowY)
@@ -304,8 +304,8 @@ function CreateMainFrame()
     x = x + colWidths.seq
     CreateHeader(L.COL_NAME or "姓名", "name", x, colWidths.name, false)
     x = x + colWidths.name
-    CreateHeader(L.COL_CLASS or "职业", "class", x, colWidths.class, false)
-    x = x + colWidths.class
+    -- CreateHeader(L.COL_CLASS or "职业", "class", x, colWidths.class, false)  -- 隐藏职业栏
+    -- x = x + colWidths.class  -- 隐藏职业栏
     CreateHeader(L.COL_LEVEL or "等级", "level", x, colWidths.level, false)
     x = x + colWidths.level
     CreateHeader(L.COL_VAULT or "宝库", "vault", x, colWidths.vault, false)
@@ -427,22 +427,29 @@ function CreateMainFrame()
             local nameText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
             nameText:SetPoint("LEFT", xOff + 5, 0)
             nameText:SetWidth(nameW - 10)
+            local classForColor = data.class or ""
+            local nameColor = RAID_CLASS_COLORS and RAID_CLASS_COLORS[classForColor:upper()]
+            if nameColor then
+                nameText:SetTextColor(nameColor.r, nameColor.g, nameColor.b)
+            else
+                nameText:SetTextColor(1, 1, 1)
+            end
             nameText:SetText(data.name or "?")
             xOff = xOff + nameW
 
-            -- 职业
-            local classText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-            classText:SetPoint("LEFT", xOff + 5, 0)
-            classText:SetWidth(classW - 10)
-            local class = data.class or ""
-            local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class:upper()]
-            if color then
-                classText:SetTextColor(color.r, color.g, color.b)
-            else
-                classText:SetTextColor(1, 1, 1)
-            end
-            classText:SetText(class)
-            xOff = xOff + classW
+            -- 职业（已隐藏）
+            -- local classText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            -- classText:SetPoint("LEFT", xOff + 5, 0)
+            -- classText:SetWidth(classW - 10)
+            -- local class = data.class or ""
+            -- local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class:upper()]
+            -- if color then
+            --     classText:SetTextColor(color.r, color.g, color.b)
+            -- else
+            --     classText:SetTextColor(1, 1, 1)
+            -- end
+            -- classText:SetText(class)
+            -- xOff = xOff + classW
 
             -- 等级
             local levelText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
