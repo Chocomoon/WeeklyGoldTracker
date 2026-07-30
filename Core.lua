@@ -202,6 +202,8 @@ function UpdateCurrentCharacterData(silent)
     end
 
     charData.vaultClaimable = CheckVaultClaimable()
+    charData.vaultSlots = GetVaultActiveSlots()
+    if debug then print("[WGT] vaultClaimable=", tostring(charData.vaultClaimable), "vaultSlots=", tostring(charData.vaultSlots)) end
     charData.ilvl = GetAverageItemLevel()
 
     WeeklyGoldTrackerDB.characters[key] = charData
@@ -215,6 +217,33 @@ function CheckVaultClaimable()
         return C_WeeklyRewards.HasAvailableRewards() == true
     end
     return false
+end
+
+function GetVaultActiveSlots()
+    if not C_WeeklyRewards or not C_WeeklyRewards.GetActivities then
+        return nil
+    end
+
+    local totalCount = 0
+    for actType = 0, 10 do
+        local ok, result = pcall(function()
+            return C_WeeklyRewards.GetActivities(actType)
+        end)
+        if ok and result then
+            for _, act in ipairs(result) do
+                if act then
+                    local hasReward = type(act.rewards) == "table" and next(act.rewards) ~= nil
+                    local isUnlocked = (act.level or 0) > 0 or (act.progress or 0) >= (act.threshold or 999)
+                    if hasReward and isUnlocked then
+                        totalCount = totalCount + 1
+                    end
+                end
+            end
+        end
+    end
+
+    if debug then print("[WGT] 宝库激活格数:", totalCount) end
+    return totalCount > 0 and totalCount or nil
 end
 
 function GetAllCharacters()

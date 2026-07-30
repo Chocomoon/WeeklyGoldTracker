@@ -281,7 +281,7 @@ function CreateMainFrame()
         class = 90,
         level = 50,
         ilvl = 55,
-        vault = 60,
+        vault = 70,
         tasks = 65,
         gold = 200,
     }
@@ -517,11 +517,16 @@ function CreateMainFrame()
             vaultText:SetPoint("LEFT", xOff + 5, 0)
             vaultText:SetWidth(vaultW - 10)
             local vaultClaim = data.vaultClaimable
+            local vaultSlots = data.vaultSlots
             if vaultClaim == nil then
                 vaultText:SetText(L.UNKNOWN or "未知")
                 vaultText:SetTextColor(0.5, 0.5, 0.5)
             else
-                vaultText:SetText(vaultClaim and L.VAULT_YES or L.VAULT_NO)
+                local baseText = vaultClaim and L.VAULT_YES or L.VAULT_NO
+                if vaultSlots ~= nil and vaultSlots > 0 then
+                    baseText = string.format("%s(%d)", baseText, vaultSlots)
+                end
+                vaultText:SetText(baseText)
                 if vaultClaim then
                     vaultText:SetTextColor(0, 1, 0)
                 else
