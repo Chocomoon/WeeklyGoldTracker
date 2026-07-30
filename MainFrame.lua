@@ -3,8 +3,8 @@ local addonName = "WeeklyGoldTracker"
 local L = _G["WeeklyGoldTracker_Locale"] or {}
 local WGT = _G["WeeklyGoldTracker"]
 local mainFrame = nil
-local sortField = "name"
-local sortAscending = true
+local sortField = "ilvl"
+local sortAscending = false
 
 -- 格式化金币
 local function FormatMoney(amount)
@@ -310,7 +310,8 @@ function CreateMainFrame()
 
         if isDisabled then
             local line1 = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-            line1:SetPoint("TOP", btn, "TOP", 0, -5)
+            line1:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -8, -5)
+            line1:SetJustifyH("RIGHT")
             line1:SetText(text)
             local line2 = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
             line2:SetPoint("TOP", line1, "BOTTOM", 0, -2)
@@ -324,8 +325,12 @@ function CreateMainFrame()
             btn.label = label
         end
 
-        btn.arrow = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        btn.arrow:SetPoint("LEFT", btn, "RIGHT", 2, 0)
+        btn.arrow = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        if btn.label then
+            btn.arrow:SetPoint("LEFT", btn.label, "RIGHT", 3, 0)
+        else
+            btn.arrow:SetPoint("LEFT", btn.line1, "RIGHT", 3, 0)
+        end
         btn.arrow:SetText("")
         table.insert(headers, btn)
         return btn
