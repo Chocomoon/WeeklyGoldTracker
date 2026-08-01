@@ -42,7 +42,7 @@ local L = {
     CONFIG_TASK_SECTION = "任务配置 (可自定义名称和ID):",
     CONFIG_TASK_LABEL = "任务%d:",
     CONFIG_EXTRA_IDS_HINT = "额外ID(逗号分隔,任一完成即完成)",
-    CONFIG_WORLD_QUEST_LABEL = "逃课世界任务ID (最多2个，用于主界面显示):",
+    CONFIG_WORLD_QUEST_LABEL = "逃课ID (最多2个，用于主界面显示):",
     CONFIG_WORLD_QUEST_ITEM = "世界任务%d ID:",
     CONFIG_WORLD_QUEST_SAVED = "世界任务%d ID 已保存: %s",
     CONFIG_TASK_SAVED = "任务%d 已保存: 名称=%s, ID=%s",
@@ -58,7 +58,7 @@ local L = {
     MSG_NO_RECORD = "尚无角色数据，请先登录各角色",
     
     -- 世界任务
-    WORLD_QUEST_LABEL = "逃课世界任务",
+    WORLD_QUEST_LABEL = "逃课",
     WORLD_QUEST_ACTIVE_REMAIN = "激活 剩余 %d分%d秒",
     WORLD_QUEST_EXPIRING = "激活 即将过期",
     WORLD_QUEST_INACTIVE = "未激活",

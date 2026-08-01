@@ -30,7 +30,11 @@ function ToggleMainFrame()
         mainFrame:Hide()
     else
         mainFrame:Show()
-        RefreshTable()
+        if RefreshTable then
+            RefreshTable()
+        else
+            print("|cFFFF0000[WGT] 刷新表格函数未初始化，请重载UI|r")
+        end
     end
 end
 
@@ -68,9 +72,9 @@ function CreateMainFrame()
         vault = 70,
     }
     local fixedWidth = colWidths.seq + colWidths.name + colWidths.level + colWidths.ilvl + colWidths.vault
-    local taskColWidth = math.max(55, math.min(80, math.floor((900 - fixedWidth) / math.max(visibleTaskCount, 1))))
-    local dynamicWidth = 40 + fixedWidth + (visibleTaskCount * taskColWidth) + 40
-    dynamicWidth = math.max(700, math.min(1150, dynamicWidth))
+    local taskColWidth = math.max(60, math.min(85, math.floor((1000 - fixedWidth) / math.max(visibleTaskCount, 1))))
+    local dynamicWidth = 45 + fixedWidth + (visibleTaskCount * taskColWidth) + 35
+    dynamicWidth = math.max(750, math.min(1300, dynamicWidth))
 
     mainFrame:SetSize(dynamicWidth, 560)
 
@@ -146,10 +150,25 @@ function CreateMainFrame()
     title:SetPoint("TOP", 0, -10)
     title:SetText(L.PLUGIN_NAME or "每周金币任务追踪器")
 
-    -- 关闭按钮
-    local close = CreateFrame("Button", nil, mainFrame, "UIPanelCloseButton")
+    -- 关闭按钮（扁平化）
+    local close = CreateFrame("Button", nil, mainFrame)
+    close:SetSize(20, 20)
     close:SetPoint("TOPRIGHT", -5, -5)
-    close:SetScript("OnClick", function() mainFrame:Hide() end)
+
+    local closeText = close:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    closeText:SetPoint("CENTER", 0, 0)
+    closeText:SetText("×")
+    closeText:SetTextColor(0.7, 0.7, 0.7, 1)
+
+    close:SetScript("OnEnter", function(self)
+        closeText:SetTextColor(1, 1, 1, 1)
+    end)
+    close:SetScript("OnLeave", function(self)
+        closeText:SetTextColor(0.7, 0.7, 0.7, 1)
+    end)
+    close:SetScript("OnClick", function()
+        mainFrame:Hide()
+    end)
 
     local function StyleButton(btn)
         btn:SetNormalFontObject("GameFontNormal")
@@ -240,14 +259,14 @@ function CreateMainFrame()
     local function UpdateWorldQuestInfo()
         local questIds = WGT.GetWorldQuestIds()
         if not questIds or #questIds == 0 then
-            mainFrame.wqText1:SetText((L.WORLD_QUEST_LABEL or "逃课世界任务") .. ": 未配置")
+            mainFrame.wqText1:SetText((L.WORLD_QUEST_LABEL or "逃课") .. ": 未配置")
             mainFrame.wqText1:SetTextColor(0.5, 0.5, 0.5)
             mainFrame.wqText2:SetText("")
             return
         end
 
         local nameMap = L.WORLD_QUEST_NAMES or {}
-        local prefix = L.WORLD_QUEST_LABEL or "逃课世界任务"
+        local prefix = L.WORLD_QUEST_LABEL or "逃课"
 
         local displayCount = math.min(#questIds, 2)
         for i = 1, displayCount do
@@ -348,11 +367,11 @@ function CreateMainFrame()
         vault = 70,
         tasks = 65,
     }
-    local totalWidth = mainFrame:GetWidth() - 40
+    local totalWidth = mainFrame:GetWidth() - 45
     local fixedWidth = colWidths.seq + colWidths.name + colWidths.level + colWidths.ilvl + colWidths.vault
     local taskColWidth = math.floor((totalWidth - fixedWidth) / math.max(visibleTaskCount, 1))
-    taskColWidth = math.min(taskColWidth, 80)
-    taskColWidth = math.max(taskColWidth, 55)
+    taskColWidth = math.min(taskColWidth, 85)
+    taskColWidth = math.max(taskColWidth, 60)
 
     -- 列头按钮
     local headers = {}
@@ -420,14 +439,92 @@ function CreateMainFrame()
         end
     end
 
-    -- 滚动区域
-    local scrollFrame = CreateFrame("ScrollFrame", nil, mainFrame, "UIPanelScrollFrameTemplate")
+    -- 滚动区域（ElvUI风格）
+    local scrollFrame = CreateFrame("ScrollFrame", "WeeklyGoldTrackerScrollFrame", mainFrame)
     scrollFrame:SetPoint("TOPLEFT", 10, headerY - 50)
-    scrollFrame:SetPoint("BOTTOMRIGHT", -10, 10)
+    scrollFrame:SetPoint("BOTTOMRIGHT", -30, 10)
 
     local scrollChild = CreateFrame("Frame")
     scrollFrame:SetScrollChild(scrollChild)
-    scrollChild:SetWidth(scrollFrame:GetWidth() - 30)
+    scrollChild:SetWidth(scrollFrame:GetWidth())
+
+    -- ElvUI风格滚动条（纯自定义，无默认模板）
+    local elvScrollBar = CreateFrame("Slider", "WeeklyGoldTrackerElvScrollBar", mainFrame)
+    elvScrollBar:SetPoint("TOPLEFT", scrollFrame, "TOPRIGHT", 3, 0)
+    elvScrollBar:SetPoint("BOTTOMLEFT", scrollFrame, "BOTTOMRIGHT", 3, 0)
+    elvScrollBar:SetWidth(15)
+    elvScrollBar:SetOrientation("VERTICAL")
+    elvScrollBar:SetMinMaxValues(0, 0)
+    elvScrollBar:SetValue(0)
+    elvScrollBar:SetValueStep(1)
+    elvScrollBar:Show()
+
+    -- 轨道背景（淡色）
+    local trackBG = elvScrollBar:CreateTexture(nil, "BACKGROUND")
+    trackBG:SetColorTexture(0, 0, 0, 0.15)
+    trackBG:SetPoint("TOPLEFT", elvScrollBar, 3, -3)
+    trackBG:SetPoint("BOTTOMRIGHT", elvScrollBar, -3, 3)
+
+    -- ElvUI风格滑块
+    local thumbTexture = elvScrollBar:CreateTexture(nil, "OVERLAY")
+    thumbTexture:SetColorTexture(0.4, 0.4, 0.45, 0.9)
+    elvScrollBar:SetThumbTexture(thumbTexture)
+    thumbTexture:SetSize(9, 40)
+
+    -- 鼠标悬停效果
+    elvScrollBar:EnableMouseWheel(true)
+    elvScrollBar:SetScript("OnEnter", function(self)
+        thumbTexture:SetColorTexture(0.6, 0.6, 0.65, 1)
+    end)
+    elvScrollBar:SetScript("OnLeave", function(self)
+        thumbTexture:SetColorTexture(0.4, 0.4, 0.45, 0.9)
+    end)
+
+    -- 滑块拖动事件 → 同步到scrollFrame
+    elvScrollBar:SetScript("OnValueChanged", function(self, value)
+        scrollFrame:SetVerticalScroll(value)
+    end)
+
+    -- scrollFrame滚轮事件 → 同步到elvScrollBar
+    scrollFrame:EnableMouseWheel(true)
+    scrollFrame:SetScript("OnMouseWheel", function(self, delta)
+        local step = delta * 30
+        local currentValue = elvScrollBar:GetValue()
+        local minVal, maxVal = elvScrollBar:GetMinMaxValues()
+        if maxVal <= 0 then return end
+        local newValue = math.max(minVal, math.min(maxVal, currentValue - step))
+        elvScrollBar:SetValue(newValue)
+    end)
+
+    -- 更新函数：同步滚动范围和滑块大小
+    local function UpdateScrollBar()
+        C_Timer.After(0.05, function()
+            if not scrollFrame or not elvScrollBar then return end
+
+            local maxScroll = scrollFrame:GetVerticalScrollRange() or 0
+            local viewHeight = scrollFrame:GetHeight() or 400
+
+            if maxScroll <= 0 then
+                elvScrollBar:SetMinMaxValues(0, 0)
+                thumbTexture:SetSize(9, viewHeight)
+            else
+                elvScrollBar:SetMinMaxValues(0, maxScroll)
+
+                -- 计算滑块高度（ElvUI风格：根据内容比例）
+                local contentHeight = viewHeight + maxScroll
+                local ratio = math.min(1, viewHeight / contentHeight)
+                local thumbHeight = math.max(30, viewHeight * ratio)
+
+                thumbTexture:SetSize(9, thumbHeight)
+            end
+        end)
+    end
+
+    -- 存储引用以便后续更新
+    mainFrame.elvScrollBar = elvScrollBar
+    mainFrame.scrollFrame = scrollFrame
+    mainFrame.thumbTexture = thumbTexture
+    mainFrame.UpdateScrollBar = UpdateScrollBar
 
     mainFrame.scrollChild = scrollChild
     mainFrame.headers = headers
@@ -452,8 +549,8 @@ function CreateMainFrame()
             vault = 70,
         }
         local fixedWidth = fixedColWidths.seq + fixedColWidths.name + fixedColWidths.level + fixedColWidths.ilvl + fixedColWidths.vault
-        local newTaskColWidth = math.max(55, math.min(80, math.floor((900 - fixedWidth) / math.max(visibleTaskCount, 1))))
-        local dynamicWidth = math.max(700, math.min(1150, 40 + fixedWidth + (visibleTaskCount * newTaskColWidth) + 40))
+        local newTaskColWidth = math.max(60, math.min(85, math.floor((1000 - fixedWidth) / math.max(visibleTaskCount, 1))))
+        local dynamicWidth = math.max(750, math.min(1300, 45 + fixedWidth + (visibleTaskCount * newTaskColWidth) + 35))
 
         mainFrame:SetSize(dynamicWidth, 560)
         mainFrame.totalRow:SetSize(dynamicWidth - 40, 28)
@@ -622,7 +719,15 @@ function CreateMainFrame()
                 displayName = displayName .. "-" .. data.realm
             end
             if data.vaultClaimable then
-                displayName = "|A:GreatVault-32x32:14:14|a" .. " " .. displayName
+                displayName = "|A:GreatVault-32x32:16:16|a" .. " " .. displayName
+                nameText:SetScript("OnEnter", function(self)
+                    GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+                    GameTooltip:SetText("有低保没领", 1, 0.8, 0, 1)
+                    GameTooltip:Show()
+                end)
+                nameText:SetScript("OnLeave", function()
+                    GameTooltip:Hide()
+                end)
             end
             nameText:SetText(displayName)
             xOff = xOff + nameW
@@ -666,21 +771,22 @@ function CreateMainFrame()
             local vaultText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
             vaultText:SetPoint("LEFT", xOff + 5, 0)
             vaultText:SetWidth(vaultW - 10)
-            local vaultClaim = data.vaultClaimable
-            local vaultSlots = data.vaultSlots
-            if vaultClaim == nil then
-                vaultText:SetText(L.UNKNOWN or "未知")
+            local charLevel = data.level or 0
+            if charLevel < 90 then
+                vaultText:SetText("--")
                 vaultText:SetTextColor(0.5, 0.5, 0.5)
             else
-                local baseText = vaultClaim and L.VAULT_YES or L.VAULT_NO
-                if vaultSlots ~= nil and vaultSlots > 0 then
-                    baseText = string.format("%s(%d)", baseText, vaultSlots)
-                end
-                vaultText:SetText(baseText)
-                if vaultClaim then
-                    vaultText:SetTextColor(0, 1, 0)
-                else
+                local vaultSlots = data.vaultSlots
+                if vaultSlots == nil then
+                    vaultText:SetText(L.UNKNOWN or "?")
                     vaultText:SetTextColor(1, 0, 0)
+                else
+                    vaultText:SetText(tostring(vaultSlots))
+                    if vaultSlots >= 3 then
+                        vaultText:SetTextColor(0, 1, 0)
+                    else
+                        vaultText:SetTextColor(1, 0, 0)
+                    end
                 end
             end
             xOff = xOff + vaultW
@@ -689,11 +795,17 @@ function CreateMainFrame()
             local taskLabels = WGT.GetTaskLabels()
             for i, info in ipairs(taskLabels) do
                 if not info.disabled then
-                    if info.multi then
+                    local taskText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                    taskText:SetPoint("LEFT", xOff + 5, 0)
+                    taskText:SetWidth(taskW - 10)
+
+                    local isWeeklyQuest = (info.id == 93913)
+                    if charLevel < 90 and isWeeklyQuest then
+                        taskText:SetText("--")
+                        taskText:SetTextColor(0.5, 0.5, 0.5)
+                        xOff = xOff + taskW
+                    elseif info.multi then
                         local multiIds = {90573, 90574, 90575}
-                        local taskText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-                        taskText:SetPoint("LEFT", xOff + 5, 0)
-                        taskText:SetWidth(taskW - 10)
 
                         local anyDone = false
                         for _, subId in ipairs(multiIds) do
@@ -713,9 +825,6 @@ function CreateMainFrame()
 
                         xOff = xOff + taskW
                     elseif info.anyOf then
-                        local taskText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-                        taskText:SetPoint("LEFT", xOff + 5, 0)
-                        taskText:SetWidth(taskW - 10)
                         local taskID = info.id
                         local done = data.tasks[taskID]
                         if done == nil then
@@ -731,9 +840,6 @@ function CreateMainFrame()
                         end
                         xOff = xOff + taskW
                     else
-                        local taskText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-                        taskText:SetPoint("LEFT", xOff + 5, 0)
-                        taskText:SetWidth(taskW - 10)
                         local taskID = info.id
                         if taskID and taskID ~= nil then
                             local done = data.tasks[taskID]
@@ -762,6 +868,11 @@ function CreateMainFrame()
 
         mainFrame.totalGoldText:SetText(FormatMoney(totalGoldAll))
         scrollChild:SetHeight(y)
+
+        -- 更新ElvUI风格滚动条
+        if mainFrame.UpdateScrollBar then
+            mainFrame.UpdateScrollBar()
+        end
 
         UpdateWorldQuestInfo()
     end
