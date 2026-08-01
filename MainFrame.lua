@@ -229,28 +229,15 @@ function CreateMainFrame()
         RefreshTable()
     end)
 
-    -- 刷新按钮
-    local refreshBtn = CreateFrame("Button", nil, mainFrame)
-    refreshBtn:SetSize(80, 26)
-    refreshBtn:SetPoint("LEFT", updateBtn, "RIGHT", 12, 0)
-    StyleButton(refreshBtn)
-    refreshBtn.text = refreshBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    refreshBtn.text:SetPoint("CENTER")
-    refreshBtn.text:SetText(L.REFRESH or "刷新")
-    refreshBtn.text:SetTextColor(0.9, 0.9, 0.95)
-    refreshBtn:SetScript("OnEnter", function() refreshBtn.text:SetTextColor(1, 1, 1) end)
-    refreshBtn:SetScript("OnLeave", function() refreshBtn.text:SetTextColor(0.9, 0.9, 0.95) end)
-    refreshBtn:SetScript("OnClick", RefreshTable)
-
     -- ★ 两行世界任务显示
     local wqText1 = mainFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    wqText1:SetPoint("LEFT", refreshBtn, "RIGHT", 20, 6)
+    wqText1:SetPoint("LEFT", updateBtn, "RIGHT", 20, 6)
     wqText1:SetText("")
     wqText1:SetTextColor(1, 1, 1)
     mainFrame.wqText1 = wqText1
 
     local wqText2 = mainFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    wqText2:SetPoint("LEFT", refreshBtn, "RIGHT", 20, 26)
+    wqText2:SetPoint("LEFT", updateBtn, "RIGHT", 20, 26)
     wqText2:SetText("")
     wqText2:SetTextColor(1, 1, 1)
     mainFrame.wqText2 = wqText2

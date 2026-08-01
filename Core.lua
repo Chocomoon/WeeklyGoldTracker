@@ -217,7 +217,8 @@ function UpdateCurrentCharacterData(silent)
     charData.vaultClaimable = CheckVaultClaimable()
     charData.vaultSlots = GetVaultActiveSlots()
     if debug then print("[WGT] vaultClaimable=", tostring(charData.vaultClaimable), "vaultSlots=", tostring(charData.vaultSlots)) end
-    charData.ilvl = GetAverageItemLevel()
+    local _, equippedILvl = GetAverageItemLevel()
+    charData.ilvl = equippedILvl
 
     WeeklyGoldTrackerDB.characters[key] = charData
     if not silent then

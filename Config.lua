@@ -279,6 +279,10 @@ local function BuildPanel()
             end
             SaveWorldQuestIds(filtered)
             print(string.format(L.CONFIG_WORLD_QUEST_SAVED, i, tostring(id)))
+
+            if _G["RefreshTable"] then
+                _G["RefreshTable"]()
+            end
         end)
 
         addY(-30)
