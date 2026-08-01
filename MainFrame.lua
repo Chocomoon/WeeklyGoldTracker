@@ -61,14 +61,13 @@ function CreateMainFrame()
 
     local colWidths = {
         seq = 40,
-        name = 120,
+        name = 180,
         class = 90,
         level = 50,
         ilvl = 55,
         vault = 70,
-        gold = 200,
     }
-    local fixedWidth = colWidths.seq + colWidths.name + colWidths.level + colWidths.ilvl + colWidths.vault + colWidths.gold
+    local fixedWidth = colWidths.seq + colWidths.name + colWidths.level + colWidths.ilvl + colWidths.vault
     local taskColWidth = math.max(55, math.min(80, math.floor((900 - fixedWidth) / math.max(visibleTaskCount, 1))))
     local dynamicWidth = 40 + fixedWidth + (visibleTaskCount * taskColWidth) + 40
     dynamicWidth = math.max(700, math.min(1150, dynamicWidth))
@@ -78,13 +77,12 @@ function CreateMainFrame()
     mainFrame.taskColWidth = taskColWidth
     mainFrame.dynamicColWidths = {
         seq = 40,
-        name = 120,
+        name = 180,
         class = 90,
         level = 50,
         ilvl = 55,
         vault = 70,
         tasks = taskColWidth,
-        gold = 200,
     }
 
     -- ★ 恢复保存的位置（若存在）
@@ -328,9 +326,10 @@ function CreateMainFrame()
 
     mainFrame.totalRow = totalRow
     mainFrame.totalGoldText = totalGoldText
+    totalRow:Hide()
 
     -- 表头位置
-    local headerY = totalRowY - 35
+    local headerY = -75
 
     local taskLabels = WGT.GetTaskLabels()
     local visibleTaskCount = 0
@@ -342,16 +341,15 @@ function CreateMainFrame()
 
     local colWidths = {
         seq = 40,
-        name = 120,
+        name = 180,
         class = 90,
         level = 50,
         ilvl = 55,
         vault = 70,
         tasks = 65,
-        gold = 200,
     }
     local totalWidth = mainFrame:GetWidth() - 40
-    local fixedWidth = colWidths.seq + colWidths.name + colWidths.level + colWidths.ilvl + colWidths.vault + colWidths.gold
+    local fixedWidth = colWidths.seq + colWidths.name + colWidths.level + colWidths.ilvl + colWidths.vault
     local taskColWidth = math.floor((totalWidth - fixedWidth) / math.max(visibleTaskCount, 1))
     taskColWidth = math.min(taskColWidth, 80)
     taskColWidth = math.max(taskColWidth, 55)
@@ -422,9 +420,6 @@ function CreateMainFrame()
         end
     end
 
-    CreateHeader(L.COL_GOLD or "金币", "gold", x, colWidths.gold, false)
-    x = x + colWidths.gold
-
     -- 滚动区域
     local scrollFrame = CreateFrame("ScrollFrame", nil, mainFrame, "UIPanelScrollFrameTemplate")
     scrollFrame:SetPoint("TOPLEFT", 10, headerY - 50)
@@ -432,7 +427,7 @@ function CreateMainFrame()
 
     local scrollChild = CreateFrame("Frame")
     scrollFrame:SetScrollChild(scrollChild)
-    scrollChild:SetWidth(scrollFrame:GetWidth() - 20)
+    scrollChild:SetWidth(scrollFrame:GetWidth() - 30)
 
     mainFrame.scrollChild = scrollChild
     mainFrame.headers = headers
@@ -451,13 +446,12 @@ function CreateMainFrame()
 
         local fixedColWidths = {
             seq = 40,
-            name = 120,
+            name = 180,
             level = 50,
             ilvl = 55,
             vault = 70,
-            gold = 200,
         }
-        local fixedWidth = fixedColWidths.seq + fixedColWidths.name + fixedColWidths.level + fixedColWidths.ilvl + fixedColWidths.vault + fixedColWidths.gold
+        local fixedWidth = fixedColWidths.seq + fixedColWidths.name + fixedColWidths.level + fixedColWidths.ilvl + fixedColWidths.vault
         local newTaskColWidth = math.max(55, math.min(80, math.floor((900 - fixedWidth) / math.max(visibleTaskCount, 1))))
         local dynamicWidth = math.max(700, math.min(1150, 40 + fixedWidth + (visibleTaskCount * newTaskColWidth) + 40))
 
@@ -467,13 +461,12 @@ function CreateMainFrame()
         mainFrame.taskColWidth = newTaskColWidth
         mainFrame.dynamicColWidths = {
             seq = 40,
-            name = 120,
+            name = 180,
             class = 90,
             level = 50,
             ilvl = 55,
             vault = 70,
             tasks = newTaskColWidth,
-            gold = 200,
         }
 
         WGT.PerformWeeklyReset()
@@ -482,7 +475,7 @@ function CreateMainFrame()
         local headerIndex = 1
         local fixedColList = {
             {field="seq", width=40},
-            {field="name", width=120},
+            {field="name", width=180},
             {field="level", width=50},
             {field="ilvl", width=55},
             {field="vault", width=70},
@@ -583,7 +576,6 @@ function CreateMainFrame()
         local ilvlW = dynamicColWidths.ilvl
         local vaultW = dynamicColWidths.vault
         local taskW = mainFrame.taskColWidth or taskColWidth
-        local goldW = dynamicColWidths.gold
 
         local y = 0
         local totalGoldAll = 0
@@ -612,10 +604,12 @@ function CreateMainFrame()
             seqText:SetText(tostring(idx))
             xOff = xOff + seqW
 
-            -- 姓名
+            -- 姓名（包含宏伟宝库图标）
             local nameText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
             nameText:SetPoint("LEFT", xOff + 5, 0)
             nameText:SetWidth(nameW - 10)
+            nameText:SetWordWrap(false)
+            nameText:SetMaxLines(1)
             local classForColor = data.class or ""
             local nameColor = RAID_CLASS_COLORS and RAID_CLASS_COLORS[classForColor:upper()]
             if nameColor then
@@ -623,7 +617,14 @@ function CreateMainFrame()
             else
                 nameText:SetTextColor(1, 1, 1)
             end
-            nameText:SetText(data.name or "?")
+            local displayName = data.name or "?"
+            if data.realm then
+                displayName = displayName .. "-" .. data.realm
+            end
+            if data.vaultClaimable then
+                displayName = "|A:GreatVault-32x32:14:14|a" .. " " .. displayName
+            end
+            nameText:SetText(displayName)
             xOff = xOff + nameW
 
             -- 职业（已隐藏）
@@ -755,22 +756,6 @@ function CreateMainFrame()
                     end
                 end
             end
-
-            -- 金币
-            local goldText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-            goldText:SetPoint("LEFT", xOff + 5, 0)
-            goldText:SetWidth(goldW - 10)
-            goldText:SetJustifyH("RIGHT")
-            local goldAmount = data.gold
-            if goldAmount and goldAmount > 0 then
-                goldText:SetText(FormatMoney(goldAmount))
-                goldText:SetTextColor(1, 1, 0)
-                totalGoldAll = totalGoldAll + goldAmount
-            else
-                goldText:SetText("0")
-                goldText:SetTextColor(0.5, 0.5, 0.5)
-            end
-            xOff = xOff + goldW
 
             y = y + 30
         end
