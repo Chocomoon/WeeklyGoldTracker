@@ -307,8 +307,8 @@ function SortCharacters(list, field, ascending)
             va = a.data.ilvl or 0
             vb = b.data.ilvl or 0
         elseif field == "vault" then
-            va = a.data.vaultClaimable and 1 or 0
-            vb = b.data.vaultClaimable and 1 or 0
+            va = a.data.vaultSlots or 0
+            vb = b.data.vaultSlots or 0
         elseif field == "gold" then
             va = a.data.gold or 0
             vb = b.data.gold or 0
