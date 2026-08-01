@@ -255,7 +255,7 @@ function GetVaultActiveSlots()
     end
 
     if debug then print("[WGT] 宝库激活格数:", totalCount) end
-    return totalCount > 0 and totalCount or nil
+    return totalCount
 end
 
 function GetAllCharacters()

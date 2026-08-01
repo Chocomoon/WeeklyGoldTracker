@@ -722,7 +722,7 @@ function CreateMainFrame()
                 displayName = "|A:GreatVault-32x32:16:16|a" .. " " .. displayName
                 nameText:SetScript("OnEnter", function(self)
                     GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
-                    GameTooltip:SetText("有低保没领", 1, 0.8, 0, 1)
+                    GameTooltip:SetText("低保没领", 1, 0.8, 0, 1)
                     GameTooltip:Show()
                 end)
                 nameText:SetScript("OnLeave", function()
