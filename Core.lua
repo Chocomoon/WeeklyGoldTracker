@@ -141,8 +141,15 @@ function PerformWeeklyReset()
         for _, task in ipairs(tasks) do
             if task.id and task.id > 0 then
                 data.tasks[task.id] = false
+                if task.id == 90574 then
+                    for _, subId in ipairs({90573, 90575, 90576}) do
+                        data.tasks[subId] = false
+                    end
+                end
             end
         end
+        data.vaultClaimable = nil
+        data.vaultSlots = nil
     end
 
     WeeklyGoldTrackerDB.lastResetTime = now
