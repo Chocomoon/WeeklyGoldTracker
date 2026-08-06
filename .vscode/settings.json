@@ -9,7 +9,8 @@
         "StaticPopupDialogs",
         "ACCEPT",
         "CANCEL",
-        "StaticPopup_Show"
+        "StaticPopup_Show",
+        "LOCALIZED_CLASS_NAMES_MALE"
     ],
     "Lua.runtime.version": "Lua 5.1",
     "Lua.runtime.builtin": {
