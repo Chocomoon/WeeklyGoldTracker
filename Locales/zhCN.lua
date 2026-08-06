@@ -51,9 +51,9 @@ local L = {
     CONFIG_NOTE = "修改后点击「确定」保存，无需重启界面。窗口大小会根据任务数量自动调整。",
     CONFIG_ROLE_LIST_TITLE = "已追踪角色 (点击列头排序，点击右侧删除):",
     CONFIG_DELETE_SUCCESS = "已删除角色 %s",
-    CONFIG_RESET_ALL = "重置所有角色数据",
+    CONFIG_RESET_ALL = "重置所有角色任务状态和宝库数据",
     CONFIG_RESET_CONFIRM = "是否重置所有角色的任务状态和宝库数据？",
-    CONFIG_RESET_SUCCESS = "已重置所有角色数据",
+    CONFIG_RESET_SUCCESS = "已重置所有角色任务状态和宝库数据",
     TOTAL_LABEL = "总  计",
     
     -- 消息

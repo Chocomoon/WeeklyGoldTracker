@@ -3,6 +3,25 @@ local addonName = "WeeklyGoldTracker"
 local L = _G["WeeklyGoldTracker_Locale"] or {}
 local WGT = _G["WeeklyGoldTracker"]
 
+-- ==========================================
+-- 二次确认弹窗：重置所有角色任务数据
+-- ==========================================
+StaticPopupDialogs["WGT_CONFIRM_RESET"] = {
+    text = L.CONFIG_RESET_CONFIRM,
+    button1 = ACCEPT,
+    button2 = CANCEL,
+    OnAccept = function()
+        if WGT and WGT.ResetAllCharacterData then
+            WGT.ResetAllCharacterData()
+            print("|cFF00FF00[WGT] " .. L.CONFIG_RESET_SUCCESS .. "|r")
+            RefreshRoleList()
+        end
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
+
 local panel = CreateFrame("Frame")
 panel.name = addonName
 panel.icon = "Interface\\Icons\\INV_Misc_Coin_01"
@@ -319,6 +338,37 @@ local function BuildPanel()
     local roleTitle = masterScrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     roleTitle:SetPoint("TOPLEFT", 20, y)
     roleTitle:SetText(L.CONFIG_ROLE_LIST_TITLE)
+
+    -- ===== 重置按钮（与标题同一行，靠右）=====
+    local resetBtn = CreateFrame("Button", nil, masterScrollChild, "BackdropTemplate")
+    resetBtn:SetSize(180, 20)
+    resetBtn:SetPoint("TOPRIGHT", -20, y)
+    resetBtn:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 1,
+    })
+    resetBtn:SetBackdropColor(0.08, 0.08, 0.08, 0.65)
+    resetBtn:SetBackdropBorderColor(1, 0.8, 0.2, 0.9)
+    local resetBtnText = resetBtn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    resetBtnText:SetPoint("CENTER")
+    resetBtnText:SetText(L.CONFIG_RESET_ALL)
+    resetBtnText:SetTextColor(1, 0.8, 0.2)
+    resetBtn:SetScript("OnEnter", function()
+        resetBtnText:SetTextColor(1, 1, 0.5)
+        resetBtn:SetBackdropBorderColor(1, 1, 0.5, 1)
+    end)
+    resetBtn:SetScript("OnLeave", function()
+        resetBtnText:SetTextColor(1, 0.8, 0.2)
+        resetBtn:SetBackdropBorderColor(1, 0.8, 0.2, 0.9)
+    end)
+    resetBtn:SetScript("OnClick", function()
+        StaticPopup_Show("WGT_CONFIRM_RESET")
+    end)
+    panel.resetBtn = resetBtn
+
     addY(-25)
 
     -- ===== 列头 =====
@@ -361,36 +411,19 @@ local function BuildPanel()
 
     addY(-25)
 
-    -- ===== 角色列表滚动区域 =====
+    -- ===== 角色列表滚动区域（高度由 RefreshRoleList 动态设置，最多显示 10 行）=====
     local scrollFrame = CreateFrame("ScrollFrame", nil, masterScrollChild, "UIPanelScrollFrameTemplate")
     scrollFrame:SetPoint("TOPLEFT", 20, y)
-    scrollFrame:SetPoint("BOTTOMRIGHT", -20, 20)
+    scrollFrame:SetPoint("TOPRIGHT", -20, y)
+    panel.scrollFrame = scrollFrame
+    panel.maxScrollHeight = 10 * 32
 
     local scrollChild = CreateFrame("Frame")
     scrollFrame:SetScrollChild(scrollChild)
     scrollChild:SetWidth(scrollFrame:GetWidth() - 20)
     panel.scrollChild = scrollChild
 
-    -- ===== 重置按钮（放在滚动区域顶部，角色列表上方）=====
-    local resetBtn = CreateFrame("Button", nil, scrollChild)
-    resetBtn:SetSize(180, 28)
-    resetBtn:SetPoint("TOPLEFT", 5, 0)
-    local resetBtnText = resetBtn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    resetBtnText:SetPoint("CENTER")
-    resetBtnText:SetText(L.CONFIG_RESET_ALL)
-    resetBtnText:SetTextColor(1, 0.8, 0.2)
-    resetBtn:SetScript("OnEnter", function() resetBtnText:SetTextColor(1, 1, 0.5) end)
-    resetBtn:SetScript("OnLeave", function() resetBtnText:SetTextColor(1, 0.8, 0.2) end)
-    resetBtn:SetScript("OnClick", function()
-        if WGT and WGT.ResetAllCharacterData then
-            WGT.ResetAllCharacterData()
-            print("|cFF00FF00[WGT] " .. L.CONFIG_RESET_SUCCESS .. "|r")
-            RefreshRoleList()
-        end
-    end)
-    panel.resetBtn = resetBtn
-
-    -- 设置外层滚动内容高度
+    -- 设置外层滚动内容高度（初始，实际高度由 RefreshRoleList 更新）
     panel.baseScrollHeight = math.abs(y)
     masterScrollChild:SetHeight(panel.baseScrollHeight)
 end
@@ -410,16 +443,14 @@ function RefreshRoleList()
     local scrollChild = panel.scrollChild
     if not scrollChild then return end
 
-    -- 安全清除所有子控件（保留重置按钮）
+    -- 安全清除所有子控件
     local children = {}
     for _, child in ipairs({scrollChild:GetChildren()}) do
         table.insert(children, child)
     end
     for _, child in ipairs(children) do
-        if child ~= panel.resetBtn then
-            child:Hide()
-            child:SetParent(nil)
-        end
+        child:Hide()
+        child:SetParent(nil)
     end
 
     local sorted = GetSortedCharacters()
@@ -427,18 +458,13 @@ function RefreshRoleList()
         local empty = scrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         empty:SetPoint("CENTER")
         empty:SetText(L.MSG_NO_RECORD)
-        local minHeight = panel.resetBtn and (panel.resetBtn:GetHeight() + 15) or 30
-        scrollChild:SetHeight(minHeight)
+        scrollChild:SetHeight(30)
     else
         local scrollWidth = scrollChild:GetWidth()
         if scrollWidth < 100 then scrollWidth = 400 end
         scrollChild:SetWidth(scrollWidth)
 
         local yOffset = 0
-        -- 第一行要在重置按钮下方，加偏移
-        if panel.resetBtn then
-            yOffset = panel.resetBtn:GetHeight() + 5
-        end
         for i, entry in ipairs(sorted) do
         local data = entry.data
 
@@ -504,11 +530,15 @@ function RefreshRoleList()
 
         yOffset = yOffset + 32
     end
-    scrollChild:SetHeight(yOffset + 10)
+        scrollChild:SetHeight(yOffset + 10)
+    end
 
-    -- 更新外层滚动容器高度
-    if panel.masterScrollChild and panel.baseScrollHeight then
-        panel.masterScrollChild:SetHeight(panel.baseScrollHeight + scrollChild:GetHeight())
+    -- 更新外层滚动容器高度（最多显示 10 行，超出滚动查看）
+    if panel.scrollFrame and panel.masterScrollChild and panel.baseScrollHeight then
+        local contentH = scrollChild:GetHeight()
+        local displayH = math.min(contentH, panel.maxScrollHeight or contentH)
+        panel.scrollFrame:SetHeight(displayH)
+        panel.masterScrollChild:SetHeight(panel.baseScrollHeight + displayH + 20)
     end
 end
 
