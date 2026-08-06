@@ -1,6 +1,26 @@
 -- Config.lua - 配置面板（任务配置 + 世界任务 + 角色清单，排序已修复，多语言支持）
 local addonName = "WeeklyGoldTracker"
 local L = _G["WeeklyGoldTracker_Locale"] or {}
+local WGT = _G["WeeklyGoldTracker"]
+
+-- ==========================================
+-- 二次确认弹窗：重置所有角色任务数据
+-- ==========================================
+StaticPopupDialogs["WGT_CONFIRM_RESET"] = {
+    text = L.CONFIG_RESET_CONFIRM,
+    button1 = ACCEPT,
+    button2 = CANCEL,
+    OnAccept = function()
+        if WGT and WGT.ResetAllCharacterData then
+            WGT.ResetAllCharacterData()
+            print("|cFF00FF00[WGT] " .. L.CONFIG_RESET_SUCCESS .. "|r")
+            RefreshRoleList()
+        end
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
 
 local panel = CreateFrame("Frame")
 panel.name = addonName
@@ -130,22 +150,33 @@ local function BuildPanel()
         child:SetParent(nil)
     end
 
+    -- ===== 外层滚动容器（整个设置页可滚动）=====
+    local masterScroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
+    masterScroll:SetPoint("TOPLEFT", 8, -8)
+    masterScroll:SetPoint("BOTTOMRIGHT", -8, 8)
+    panel.masterScroll = masterScroll
+
+    local masterScrollChild = CreateFrame("Frame")
+    masterScroll:SetScrollChild(masterScrollChild)
+    masterScrollChild:SetWidth(masterScroll:GetWidth() - 10)
+    panel.masterScrollChild = masterScrollChild
+
     local y = -20
     local function addY(offset) y = y + offset end
 
     -- 标题
-    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    local title = masterScrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 20, y)
     title:SetText(L.CONFIG_TITLE)
     addY(-35)
 
     -- ===== 任务配置 =====
-    local taskLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local taskLabel = masterScrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     taskLabel:SetPoint("TOPLEFT", 20, y)
     taskLabel:SetText(L.CONFIG_TASK_SECTION)
     addY(-25)
 
-    local hintLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local hintLabel = masterScrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     hintLabel:SetPoint("TOPLEFT", 30, y)
     hintLabel:SetText(L.CONFIG_EXTRA_IDS_HINT or "额外ID: 用逗号分隔多个ID，任一完成即显示完成")
     hintLabel:SetTextColor(0.6, 0.6, 0.8)
@@ -153,28 +184,28 @@ local function BuildPanel()
 
     local tasks = GetTasks()
     for i = 1, 7 do
-        local label = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local label = masterScrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         label:SetPoint("TOPLEFT", 30, y)
         label:SetText(string.format(L.CONFIG_TASK_LABEL, i))
 
-        local nameEdit = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+        local nameEdit = CreateFrame("EditBox", nil, masterScrollChild, "InputBoxTemplate")
         nameEdit:SetSize(120, 25)
         nameEdit:SetPoint("LEFT", label, "RIGHT", 5, 0)
         nameEdit:SetAutoFocus(false)
         nameEdit:SetText(tasks[i] and tasks[i].name or "")
 
-        local idEdit = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+        local idEdit = CreateFrame("EditBox", nil, masterScrollChild, "InputBoxTemplate")
         idEdit:SetSize(80, 25)
         idEdit:SetPoint("LEFT", nameEdit, "RIGHT", 10, 0)
         idEdit:SetAutoFocus(false)
         idEdit:SetNumeric(true)
         idEdit:SetText(tasks[i] and tostring(tasks[i].id or "") or "")
 
-        local extraIdLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        local extraIdLabel = masterScrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         extraIdLabel:SetPoint("LEFT", idEdit, "RIGHT", 10, 0)
         extraIdLabel:SetText("+")
 
-        local extraIdsEdit = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+        local extraIdsEdit = CreateFrame("EditBox", nil, masterScrollChild, "InputBoxTemplate")
         extraIdsEdit:SetSize(150, 25)
         extraIdsEdit:SetPoint("LEFT", extraIdLabel, "RIGHT", 3, 0)
         extraIdsEdit:SetAutoFocus(false)
@@ -186,7 +217,7 @@ local function BuildPanel()
             extraIdsEdit:SetText("")
         end
 
-        local confirmBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+        local confirmBtn = CreateFrame("Button", nil, masterScrollChild, "UIPanelButtonTemplate")
         confirmBtn:SetSize(60, 25)
         confirmBtn:SetPoint("LEFT", extraIdsEdit, "RIGHT", 10, 0)
         confirmBtn:SetText(L.CONFIRM)
@@ -241,25 +272,25 @@ local function BuildPanel()
     end
 
     -- ===== 世界任务配置 =====
-    local wqLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local wqLabel = masterScrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     wqLabel:SetPoint("TOPLEFT", 20, y)
     wqLabel:SetText(L.CONFIG_WORLD_QUEST_LABEL)
     addY(-25)
 
     local wqIds = GetWorldQuestIds()
     for i = 1, 2 do
-        local label = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local label = masterScrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         label:SetPoint("TOPLEFT", 30, y)
         label:SetText(string.format(L.CONFIG_WORLD_QUEST_ITEM, i))
 
-        local idEdit = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+        local idEdit = CreateFrame("EditBox", nil, masterScrollChild, "InputBoxTemplate")
         idEdit:SetSize(100, 25)
         idEdit:SetPoint("LEFT", label, "RIGHT", 5, 0)
         idEdit:SetAutoFocus(false)
         idEdit:SetNumeric(true)
         idEdit:SetText(wqIds[i] and tostring(wqIds[i]) or "")
 
-        local confirmBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+        local confirmBtn = CreateFrame("Button", nil, masterScrollChild, "UIPanelButtonTemplate")
         confirmBtn:SetSize(60, 25)
         confirmBtn:SetPoint("LEFT", idEdit, "RIGHT", 10, 0)
         confirmBtn:SetText(L.CONFIRM)
@@ -289,14 +320,14 @@ local function BuildPanel()
     end
 
     -- ===== 底部提示 =====
-    local note = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local note = masterScrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     note:SetPoint("TOPLEFT", 20, y)
     note:SetText(L.CONFIG_NOTE)
     note:SetTextColor(0.5, 0.5, 0.5)
     addY(-30)
 
     -- ===== 分隔线 =====
-    local line = panel:CreateTexture(nil, "ARTWORK")
+    local line = masterScrollChild:CreateTexture(nil, "ARTWORK")
     line:SetTexture(1, 1, 1, 0.3)
     line:SetPoint("TOPLEFT", 20, y)
     line:SetPoint("TOPRIGHT", -20, y)
@@ -304,23 +335,66 @@ local function BuildPanel()
     addY(-20)
 
     -- ===== 角色清单标题 =====
-    local roleTitle = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local roleTitle = masterScrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     roleTitle:SetPoint("TOPLEFT", 20, y)
     roleTitle:SetText(L.CONFIG_ROLE_LIST_TITLE)
+
+    -- ===== 重置按钮（与标题同一行，靠右）=====
+    local resetBtn = CreateFrame("Button", nil, masterScrollChild, "BackdropTemplate")
+    resetBtn:SetSize(240, 20)
+    resetBtn:SetPoint("TOPRIGHT", -20, y)
+    resetBtn:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 1,
+    })
+    resetBtn:SetBackdropColor(0.08, 0.08, 0.08, 0.65)
+    resetBtn:SetBackdropBorderColor(1, 0.8, 0.2, 0.9)
+    local resetBtnText = resetBtn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    resetBtnText:SetPoint("CENTER")
+    resetBtnText:SetText(L.CONFIG_RESET_ALL)
+    resetBtnText:SetTextColor(1, 0.8, 0.2)
+    resetBtn:SetScript("OnEnter", function()
+        resetBtnText:SetTextColor(1, 1, 0.5)
+        resetBtn:SetBackdropBorderColor(1, 1, 0.5, 1)
+    end)
+    resetBtn:SetScript("OnLeave", function()
+        resetBtnText:SetTextColor(1, 0.8, 0.2)
+        resetBtn:SetBackdropBorderColor(1, 0.8, 0.2, 0.9)
+    end)
+    resetBtn:SetScript("OnClick", function()
+        StaticPopup_Show("WGT_CONFIRM_RESET")
+    end)
+    panel.resetBtn = resetBtn
+
     addY(-25)
 
-    -- ===== 列头 =====
-    local headerY = y
-    local headerWidth = panel:GetWidth() - 40
-    if headerWidth < 100 then headerWidth = 400 end
+    -- ===== 角色列表滚动区域（先创建，列头锚定到它保证水平对齐）=====
+    addY(-25)
 
-    local function CreateHeader(text, field, xOffset, width)
-        local btn = CreateFrame("Button", nil, panel)
-        btn:SetSize(width, 20)
-        btn:SetPoint("TOPLEFT", 20 + xOffset, headerY)
+    local scrollFrame = CreateFrame("ScrollFrame", nil, masterScrollChild, "UIPanelScrollFrameTemplate")
+    scrollFrame:SetPoint("TOPLEFT", 20, y)
+    scrollFrame:SetPoint("TOPRIGHT", -20, y)
+    panel.scrollFrame = scrollFrame
+    panel.maxScrollHeight = 10 * 32
+
+    local scrollChild = CreateFrame("Frame")
+    scrollFrame:SetScrollChild(scrollChild)
+    panel.scrollChild = scrollChild
+
+    -- ===== 列头（锚定滚动区顶部上方 25px，位置/宽度在 RefreshRoleList 与行同步）=====
+    local function CreateHeader(text, field)
+        local btn = CreateFrame("Button", nil, masterScrollChild)
+        btn:SetSize(1, 20)
         btn:SetText(text)
         btn:SetNormalFontObject("GameFontNormal")
         btn:SetHighlightFontObject("GameFontHighlight")
+        local fs = btn:GetFontString()
+        if fs then
+            fs:SetJustifyH("LEFT")
+        end
         btn.field = field
         btn.arrow = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         btn.arrow:SetPoint("LEFT", btn, "RIGHT", 2, 0)
@@ -336,29 +410,20 @@ local function BuildPanel()
         return btn
     end
 
-    local nameHeader = CreateHeader(L.COL_NAME, "name", 0, headerWidth * 0.35)
-    local classHeader = CreateHeader(L.COL_CLASS, "class", headerWidth * 0.35, headerWidth * 0.2)
-    local levelHeader = CreateHeader(L.COL_LEVEL, "level", headerWidth * 0.55, headerWidth * 0.15)
-    local goldHeader = CreateHeader(L.COL_GOLD, "gold", headerWidth * 0.70, headerWidth * 0.25)
+    local nameHeader = CreateHeader(L.COL_NAME, "name")
+    local classHeader = CreateHeader(L.COL_CLASS, "class")
+    local levelHeader = CreateHeader(L.COL_LEVEL, "level")
+    local goldHeader = CreateHeader(L.COL_GOLD, "gold")
 
-    -- 将列头存储到 panel 上，供 RefreshRoleList 更新箭头
+    -- 将列头存储到 panel 上，供 RefreshRoleList 更新箭头/位置/宽度
     panel.nameHeader = nameHeader
     panel.classHeader = classHeader
     panel.levelHeader = levelHeader
     panel.goldHeader = goldHeader
 
-    addY(-25)
-
-    -- ===== 角色列表滚动区域 =====
-    local scrollFrame = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetPoint("TOPLEFT", 20, y)
-    scrollFrame:SetPoint("BOTTOMRIGHT", -20, 20)
-
-    local scrollChild = CreateFrame("Frame")
-    scrollFrame:SetScrollChild(scrollChild)
-    scrollChild:SetWidth(scrollFrame:GetWidth() - 20)
-
-    panel.scrollChild = scrollChild
+    -- 设置外层滚动内容高度（初始，实际高度由 RefreshRoleList 更新）
+    panel.baseScrollHeight = math.abs(y)
+    masterScrollChild:SetHeight(panel.baseScrollHeight)
 end
 
 -- ==========================================
@@ -387,56 +452,73 @@ function RefreshRoleList()
     end
 
     local sorted = GetSortedCharacters()
+
+    -- 列表宽度：行与列头共用同一基准，保证列边界对齐
+    local scrollWidth = panel.scrollFrame:GetWidth() - 20
+    if scrollWidth < 100 then scrollWidth = 400 end
+    scrollChild:SetWidth(scrollWidth)
+    -- 列头位置/宽度与行同步
+    if panel.nameHeader and panel.scrollFrame then
+        panel.nameHeader:SetPoint("TOPLEFT", panel.scrollFrame, "TOPLEFT", 0, 25)
+        panel.nameHeader:SetWidth(scrollWidth * 0.35)
+        panel.classHeader:SetPoint("TOPLEFT", panel.scrollFrame, "TOPLEFT", scrollWidth * 0.35, 25)
+        panel.classHeader:SetWidth(scrollWidth * 0.20)
+        panel.levelHeader:SetPoint("TOPLEFT", panel.scrollFrame, "TOPLEFT", scrollWidth * 0.55, 25)
+        panel.levelHeader:SetWidth(scrollWidth * 0.15)
+        panel.goldHeader:SetPoint("TOPLEFT", panel.scrollFrame, "TOPLEFT", scrollWidth * 0.70, 25)
+        panel.goldHeader:SetWidth(scrollWidth * 0.22)
+    end
+
     if #sorted == 0 then
         local empty = scrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         empty:SetPoint("CENTER")
         empty:SetText(L.MSG_NO_RECORD)
         scrollChild:SetHeight(30)
-        return
-    end
+    else
 
-    local scrollWidth = scrollChild:GetWidth()
-    if scrollWidth < 100 then scrollWidth = 400 end
-    scrollChild:SetWidth(scrollWidth)
-
-    local yOffset = 0
-    for i, entry in ipairs(sorted) do
+        local yOffset = 0
+        for i, entry in ipairs(sorted) do
         local data = entry.data
 
         local row = CreateFrame("Button", nil, scrollChild, "BackdropTemplate")
-        row:SetSize(scrollWidth - 10, 28)
-        row:SetPoint("TOPLEFT", 5, -yOffset)
+        row:SetSize(scrollWidth, 28)
+        row:SetPoint("TOPLEFT", 0, -yOffset)
         row:SetBackdrop({bgFile = "Interface\\Buttons\\WHITE8X8", tile = false})
         row:SetBackdropColor(0, 1, 0, 0.1)
         if i % 2 == 0 then
             row:SetBackdropColor(0, 0.5, 0, 0.1)
         end
 
-        -- 姓名
-        local nameText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        nameText:SetPoint("LEFT", 5, 0)
-        nameText:SetWidth(scrollWidth * 0.35 - 15)
-        nameText:SetJustifyH("LEFT")
-        nameText:SetText(data.name or "?")
-        nameText:SetTextColor(1, 1, 1)
-
-        -- 职业
-        local classText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        classText:SetPoint("LEFT", nameText, "RIGHT", 0, 0)
-        classText:SetWidth(scrollWidth * 0.2 - 15)
+        -- 姓名（按职业染色，与表头起点对齐）
         local class = data.class or ""
         local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class:upper()]
+        local nameText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        nameText:SetPoint("LEFT", 0, 0)
+        nameText:SetWidth(scrollWidth * 0.35)
+        nameText:SetJustifyH("LEFT")
+        nameText:SetText(data.name or "?")
+        if color then
+            nameText:SetTextColor(color.r, color.g, color.b)
+        else
+            nameText:SetTextColor(1, 1, 1)
+        end
+
+        -- 职业（中文显示）
+        local classText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        classText:SetPoint("LEFT", nameText, "RIGHT", 0, 0)
+        classText:SetWidth(scrollWidth * 0.20)
+        local displayClass = (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[class]) or class
         if color then
             classText:SetTextColor(color.r, color.g, color.b)
         else
             classText:SetTextColor(1, 1, 1)
         end
-        classText:SetText(class)
+        classText:SetText(displayClass)
 
         -- 等级
         local levelText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         levelText:SetPoint("LEFT", classText, "RIGHT", 0, 0)
-        levelText:SetWidth(scrollWidth * 0.15 - 15)
+        levelText:SetWidth(scrollWidth * 0.15)
         levelText:SetText(tostring(data.level or 0))
         levelText:SetTextColor(1, 1, 1)
 
@@ -445,7 +527,7 @@ function RefreshRoleList()
         local goldStr = string.format("%dg", math.floor(goldAmount / 10000))
         local goldText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         goldText:SetPoint("LEFT", levelText, "RIGHT", 0, 0)
-        goldText:SetWidth(scrollWidth * 0.25 - 15)
+        goldText:SetWidth(scrollWidth * 0.22)
         goldText:SetText(goldStr)
         goldText:SetTextColor(1, 1, 0)
 
@@ -465,7 +547,16 @@ function RefreshRoleList()
 
         yOffset = yOffset + 32
     end
-    scrollChild:SetHeight(yOffset + 10)
+        scrollChild:SetHeight(yOffset + 10)
+    end
+
+    -- 更新外层滚动容器高度（最多显示 10 行，超出滚动查看）
+    if panel.scrollFrame and panel.masterScrollChild and panel.baseScrollHeight then
+        local contentH = scrollChild:GetHeight()
+        local displayH = math.min(contentH, panel.maxScrollHeight or contentH)
+        panel.scrollFrame:SetHeight(displayH)
+        panel.masterScrollChild:SetHeight(panel.baseScrollHeight + displayH + 20)
+    end
 end
 
 -- 每次显示时重建（但 RefreshRoleList 是模块级别，需在 BuildPanel 后调用）

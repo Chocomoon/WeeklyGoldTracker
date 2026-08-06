@@ -5,7 +5,12 @@
         "RAID_CLASS_COLORS",
         "Minimap",
         "GameTooltip",
-        "UIParent"
+        "UIParent",
+        "StaticPopupDialogs",
+        "ACCEPT",
+        "CANCEL",
+        "StaticPopup_Show",
+        "LOCALIZED_CLASS_NAMES_MALE"
     ],
     "Lua.runtime.version": "Lua 5.1",
     "Lua.runtime.builtin": {

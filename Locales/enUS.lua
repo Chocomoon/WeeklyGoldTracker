@@ -48,6 +48,9 @@ local L = {
     CONFIG_NOTE = "Click 'Confirm' to save changes, no reload needed. Window size auto-adjusts based on task count.",
     CONFIG_ROLE_LIST_TITLE = "Tracked Characters (click header to sort, click X to delete):",
     CONFIG_DELETE_SUCCESS = "Deleted character %s",
+    CONFIG_RESET_ALL = "Reset All Characters Task and Vault data",
+    CONFIG_RESET_CONFIRM = "Reset task and vault data for all characters?",
+    CONFIG_RESET_SUCCESS = "All character task and vault data has been reset",
     TOTAL_LABEL = "Total",
     
     -- Messages
