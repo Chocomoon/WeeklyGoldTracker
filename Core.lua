@@ -115,8 +115,27 @@ local function GetNextThursdayEnd()
 end
 
 -- ★ 全局重置逻辑
-function PerformWeeklyReset()
+local function ResetAllCharacterData()
     InitTaskConfig()
+    local tasks = GetConfiguredQuests()
+    for _, data in pairs(WeeklyGoldTrackerDB.characters) do
+        if not data.tasks then data.tasks = {} end
+        for _, task in ipairs(tasks) do
+            if task.id and task.id > 0 then
+                data.tasks[task.id] = false
+                if task.id == 90574 then
+                    for _, subId in ipairs({90573, 90575, 90576}) do
+                        data.tasks[subId] = false
+                    end
+                end
+            end
+        end
+        data.vaultClaimable = nil
+        data.vaultSlots = nil
+    end
+end
+
+function PerformWeeklyReset()
     local now = time()
     local cycleStart = GetThursdayStart()
     local cycleEnd = GetNextThursdayEnd()
@@ -135,22 +154,7 @@ function PerformWeeklyReset()
         return
     end
 
-    local tasks = GetConfiguredQuests()
-    for _, data in pairs(WeeklyGoldTrackerDB.characters) do
-        if not data.tasks then data.tasks = {} end
-        for _, task in ipairs(tasks) do
-            if task.id and task.id > 0 then
-                data.tasks[task.id] = false
-                if task.id == 90574 then
-                    for _, subId in ipairs({90573, 90575, 90576}) do
-                        data.tasks[subId] = false
-                    end
-                end
-            end
-        end
-        data.vaultClaimable = nil
-        data.vaultSlots = nil
-    end
+    ResetAllCharacterData()
 
     WeeklyGoldTrackerDB.lastResetTime = now
     WeeklyGoldTrackerDB.lastResetTimeStr = date("%Y-%m-%d %H:%M:%S", now)
@@ -473,6 +477,12 @@ SlashCmdList["WGT_CONFIG"] = function()
     OpenConfigPanel()
 end
 
+SLASH_WGTFORCE1 = "/wgtrst"
+SlashCmdList["WGTFORCE"] = function()
+    ResetAllCharacterData()
+    print("|cFF00FF00[WGT] 已强制重置所有角色任务状态及宝库数据|r")
+end
+
 -- 暴露全局
 _G["WeeklyGoldTracker"] = {
     UpdateCurrentCharacterData = UpdateCurrentCharacterData,
@@ -484,6 +494,7 @@ _G["WeeklyGoldTracker"] = {
     GetFixedQuestIds = GetFixedQuestIds,
     ToggleDebug = ToggleDebug,
     PerformWeeklyReset = PerformWeeklyReset,
+    ResetAllCharacterData = ResetAllCharacterData,
     GetConfiguredQuests = GetConfiguredQuests,
     SetTaskConfig = SetTaskConfig,
     GetWorldQuestIds = GetWorldQuestIds,
