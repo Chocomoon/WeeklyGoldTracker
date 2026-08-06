@@ -1,6 +1,7 @@
 -- Config.lua - 配置面板（任务配置 + 世界任务 + 角色清单，排序已修复，多语言支持）
 local addonName = "WeeklyGoldTracker"
 local L = _G["WeeklyGoldTracker_Locale"] or {}
+local WGT = _G["WeeklyGoldTracker"]
 
 local panel = CreateFrame("Frame")
 panel.name = addonName
@@ -357,8 +358,26 @@ local function BuildPanel()
     local scrollChild = CreateFrame("Frame")
     scrollFrame:SetScrollChild(scrollChild)
     scrollChild:SetWidth(scrollFrame:GetWidth() - 20)
-
     panel.scrollChild = scrollChild
+
+    -- ===== 重置按钮（放在滚动区域顶部，角色列表上方）=====
+    local resetBtn = CreateFrame("Button", nil, scrollChild)
+    resetBtn:SetSize(180, 28)
+    resetBtn:SetPoint("TOPLEFT", 5, 0)
+    local resetBtnText = resetBtn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    resetBtnText:SetPoint("CENTER")
+    resetBtnText:SetText(L.CONFIG_RESET_ALL)
+    resetBtnText:SetTextColor(1, 0.8, 0.2)
+    resetBtn:SetScript("OnEnter", function() resetBtnText:SetTextColor(1, 1, 0.5) end)
+    resetBtn:SetScript("OnLeave", function() resetBtnText:SetTextColor(1, 0.8, 0.2) end)
+    resetBtn:SetScript("OnClick", function()
+        if WGT and WGT.ResetAllCharacterData then
+            WGT.ResetAllCharacterData()
+            print("|cFF00FF00[WGT] " .. L.CONFIG_RESET_SUCCESS .. "|r")
+            RefreshRoleList()
+        end
+    end)
+    panel.resetBtn = resetBtn
 end
 
 -- ==========================================
@@ -376,14 +395,16 @@ function RefreshRoleList()
     local scrollChild = panel.scrollChild
     if not scrollChild then return end
 
-    -- 安全清除所有子控件
+    -- 安全清除所有子控件（保留重置按钮）
     local children = {}
     for _, child in ipairs({scrollChild:GetChildren()}) do
         table.insert(children, child)
     end
     for _, child in ipairs(children) do
-        child:Hide()
-        child:SetParent(nil)
+        if child ~= panel.resetBtn then
+            child:Hide()
+            child:SetParent(nil)
+        end
     end
 
     local sorted = GetSortedCharacters()
@@ -391,7 +412,8 @@ function RefreshRoleList()
         local empty = scrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         empty:SetPoint("CENTER")
         empty:SetText(L.MSG_NO_RECORD)
-        scrollChild:SetHeight(30)
+        local minHeight = panel.resetBtn and (panel.resetBtn:GetHeight() + 15) or 30
+        scrollChild:SetHeight(minHeight)
         return
     end
 
@@ -400,6 +422,10 @@ function RefreshRoleList()
     scrollChild:SetWidth(scrollWidth)
 
     local yOffset = 0
+    -- 第一行要在重置按钮下方，加偏移
+    if panel.resetBtn then
+        yOffset = panel.resetBtn:GetHeight() + 5
+    end
     for i, entry in ipairs(sorted) do
         local data = entry.data
 

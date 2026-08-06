@@ -131,7 +131,7 @@ local function ResetAllCharacterData()
             end
         end
         data.vaultClaimable = nil
-        data.vaultSlots = nil
+        data.vaultSlots = 0
     end
 end
 

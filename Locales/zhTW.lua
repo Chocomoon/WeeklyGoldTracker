@@ -51,6 +51,9 @@ local L = {
     CONFIG_NOTE = "修改後點擊「確定」儲存，無需重啟界面。視窗大小會根據任務數量自動調整。",
     CONFIG_ROLE_LIST_TITLE = "已追蹤角色 (點擊欄位排序，點擊右側刪除):",
     CONFIG_DELETE_SUCCESS = "已刪除角色 %s",
+    CONFIG_RESET_ALL = "重置所有角色數據",
+    CONFIG_RESET_CONFIRM = "是否重置所有角色的任務狀態和寶庫數據？",
+    CONFIG_RESET_SUCCESS = "已重置所有角色數據",
     TOTAL_LABEL = "總  計",
     
     -- 訊息
