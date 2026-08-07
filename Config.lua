@@ -397,7 +397,7 @@ local function BuildPanel()
         end
         btn.field = field
         btn.arrow = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        btn.arrow:SetPoint("LEFT", btn, "RIGHT", 2, 0)
+        btn.arrow:SetPoint("LEFT", fs or btn, "RIGHT", 3, 0)
         btn:SetScript("OnClick", function()
             if sortField == field then
                 sortAscending = not sortAscending
@@ -454,7 +454,8 @@ function RefreshRoleList()
     local sorted = GetSortedCharacters()
 
     -- 列表宽度：行与列头共用同一基准，保证列边界对齐
-    local scrollWidth = panel.scrollFrame:GetWidth() - 20
+    -- 宽度取自显式定宽的 masterScrollChild（SetWidth 立即生效），避免 scrollFrame 锚点宽度首帧为 0 导致的窄列/跳变
+    local scrollWidth = (panel.masterScrollChild and panel.masterScrollChild:GetWidth() or 0) - 60
     if scrollWidth < 100 then scrollWidth = 400 end
     scrollChild:SetWidth(scrollWidth)
     -- 列头位置/宽度与行同步
@@ -489,13 +490,13 @@ function RefreshRoleList()
             row:SetBackdropColor(0, 0.5, 0, 0.1)
         end
 
-        -- 姓名（按职业染色，与表头起点对齐）
+        -- 姓名（按职业染色，内容居中对齐与其他列一致）
         local class = data.class or ""
         local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class:upper()]
         local nameText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         nameText:SetPoint("LEFT", 0, 0)
         nameText:SetWidth(scrollWidth * 0.35)
-        nameText:SetJustifyH("LEFT")
+        nameText:SetJustifyH("CENTER")
         nameText:SetText(data.name or "?")
         if color then
             nameText:SetTextColor(color.r, color.g, color.b)
