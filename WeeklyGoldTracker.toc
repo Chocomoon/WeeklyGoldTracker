@@ -1,4 +1,4 @@
-## Interface: 120007
+## Interface: 120000
 ## Title: 每周金币任务追踪器
 ## Notes: 追踪多角色每周任务和宝库状态
 ## Version: 3.0-choco

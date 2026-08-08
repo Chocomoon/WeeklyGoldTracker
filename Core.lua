@@ -96,6 +96,40 @@ function SetWorldQuestIds(ids)
     WeeklyGoldTrackerDB.config.worldQuestIds = ids
 end
 
+-- ================= 12.0.7 轮换虚空世界（瓦尔 / 奈格塔尔）检测 =================
+local VOID_PARENT_MAP = 2405   -- 显示传送门 AreaPOI 的父图（Voidstorm 大陆）
+local VOID_ZONE_IDS = {        -- 两张轮换世界的地图ID
+    [2600] = true,             -- Naigtal（奈格塔尔）
+    [2599] = true,             -- Val（瓦尔）
+}
+
+-- 返回当前激活世界的 mapID、客户端本地化名、剩余轮换秒数
+local function ResolveActiveWorld()
+    if not C_Map or not C_Map.GetMapInfo or not C_AreaPoiInfo or not C_AreaPoiInfo.GetAreaPOIForMap then
+        return nil
+    end
+
+    local pois = C_AreaPoiInfo.GetAreaPOIForMap(VOID_PARENT_MAP) or {}
+    for _, poiID in ipairs(pois) do
+        local info = C_AreaPoiInfo.GetAreaPOIInfo(VOID_PARENT_MAP, poiID)
+        if info and info.name then
+            for mapID in pairs(VOID_ZONE_IDS) do
+                local mapInfo = C_Map.GetMapInfo(mapID)
+                local mapName = mapInfo and mapInfo.name or nil
+                if mapName and info.name:find(mapName, 1, true) then
+                    return mapID, mapName, C_AreaPoiInfo.GetAreaPOISecondsLeft and C_AreaPoiInfo.GetAreaPOISecondsLeft(poiID)
+                end
+            end
+        end
+    end
+    return nil
+end
+
+function ActiveWorldMapID()
+    local mapID, mapName = ResolveActiveWorld()
+    return mapID, mapName
+end
+
 -- ★ 获取本周四 07:00 的 Unix 时间戳
 local function GetThursdayStart()
     local now = time()
@@ -499,6 +533,7 @@ _G["WeeklyGoldTracker"] = {
     SetTaskConfig = SetTaskConfig,
     GetWorldQuestIds = GetWorldQuestIds,
     SetWorldQuestIds = SetWorldQuestIds,
+    ActiveWorldMapID = ActiveWorldMapID,
     RemoveCharacter = RemoveCharacter,
     OpenConfigPanel = OpenConfigPanel,
 }

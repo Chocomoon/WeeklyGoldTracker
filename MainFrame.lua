@@ -229,74 +229,81 @@ function CreateMainFrame()
         RefreshTable()
     end)
 
-    -- ★ 两行世界任务显示
+    -- ★ 世界任务单行显示（位于原两行中间）
     local wqText1 = mainFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    wqText1:SetPoint("LEFT", updateBtn, "RIGHT", 20, 6)
+    wqText1:SetPoint("LEFT", updateBtn, "RIGHT", 20, 16)
     wqText1:SetText("")
     wqText1:SetTextColor(1, 1, 1)
     mainFrame.wqText1 = wqText1
 
-    local wqText2 = mainFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    wqText2:SetPoint("LEFT", updateBtn, "RIGHT", 20, 26)
-    wqText2:SetText("")
-    wqText2:SetTextColor(1, 1, 1)
-    mainFrame.wqText2 = wqText2
-
     -- ★ 更新世界任务信息
     local function UpdateWorldQuestInfo()
         local questIds = WGT.GetWorldQuestIds()
+        local activeMapID, zoneName = nil, nil
+        if WGT.ActiveWorldMapID then
+            activeMapID, zoneName = WGT.ActiveWorldMapID()
+        end
+
+        -- 行映射：奈格塔尔(2600)→第一行，瓦尔(2599)→第二行
+        local lineIndex = nil
+        if activeMapID == 2600 then
+            lineIndex = 1
+        elseif activeMapID == 2599 then
+            lineIndex = 2
+        end
+        local textObj = mainFrame.wqText1
+        if not lineIndex then
+            textObj:SetText("")
+            textObj:SetTextColor(0.5, 0.5, 0.5)
+            return
+        end
+
+        local zonePrefix = zoneName and ("【" .. zoneName .. "】") or ""
+
         if not questIds or #questIds == 0 then
-            mainFrame.wqText1:SetText((L.WORLD_QUEST_LABEL or "逃课") .. ": 未配置")
-            mainFrame.wqText1:SetTextColor(0.5, 0.5, 0.5)
-            mainFrame.wqText2:SetText("")
+            textObj:SetText(zonePrefix .. (L.WORLD_QUEST_LABEL or "逃课") .. ": 未配置")
+            textObj:SetTextColor(0.5, 0.5, 0.5)
             return
         end
 
         local nameMap = L.WORLD_QUEST_NAMES or {}
-        local prefix = L.WORLD_QUEST_LABEL or "逃课"
+        local prefix = zonePrefix .. (L.WORLD_QUEST_LABEL or "逃课")
 
-        local displayCount = math.min(#questIds, 2)
-        for i = 1, displayCount do
-            local qid = questIds[i]
-            local textObj = (i == 1) and mainFrame.wqText1 or mainFrame.wqText2
-            if not qid or qid <= 0 then
-                textObj:SetText("")
-                textObj:SetTextColor(0.5, 0.5, 0.5)
-            else
-                local questName = nameMap[qid] or tostring(qid)
-                local statusText = ""
-                local color = {0.5, 0.5, 0.5}
+        local qid = questIds[lineIndex]
+        if not qid or qid <= 0 then
+            textObj:SetText("")
+            textObj:SetTextColor(0.5, 0.5, 0.5)
+            return
+        end
 
-                if C_TaskQuest and C_TaskQuest.IsActive then
-                    local active = C_TaskQuest.IsActive(qid)
-                    if active then
-                        local seconds = C_TaskQuest.GetQuestTimeLeftSeconds(qid)
-                        if seconds and seconds > 0 then
-                            local minutes = math.floor(seconds / 60)
-                            local secs = math.floor(seconds % 60)
-                            statusText = string.format(L.WORLD_QUEST_ACTIVE_REMAIN, minutes, secs)
-                            color = {0, 1, 0}
-                        else
-                            statusText = L.WORLD_QUEST_EXPIRING
-                            color = {1, 0.5, 0}
-                        end
-                    else
-                        statusText = L.WORLD_QUEST_INACTIVE
-                        color = {0.5, 0.5, 0.5}
-                    end
+        local questName = nameMap[qid] or tostring(qid)
+        local statusText = ""
+        local color = {0.5, 0.5, 0.5}
+
+        if C_TaskQuest and C_TaskQuest.IsActive then
+            local active = C_TaskQuest.IsActive(qid)
+            if active then
+                local seconds = C_TaskQuest.GetQuestTimeLeftSeconds(qid)
+                if seconds and seconds > 0 then
+                    local minutes = math.floor(seconds / 60)
+                    local secs = math.floor(seconds % 60)
+                    statusText = string.format(L.WORLD_QUEST_ACTIVE_REMAIN, minutes, secs)
+                    color = {0, 1, 0}
                 else
-                    statusText = L.WORLD_QUEST_API_UNAVAILABLE
-                    color = {0.5, 0.5, 0.5}
+                    statusText = L.WORLD_QUEST_EXPIRING
+                    color = {1, 0.5, 0}
                 end
-
-                textObj:SetText(string.format("%s: %s: %s", prefix, questName, statusText))
-                textObj:SetTextColor(color[1], color[2], color[3])
+            else
+                statusText = L.WORLD_QUEST_INACTIVE
+                color = {0.5, 0.5, 0.5}
             end
+        else
+            statusText = L.WORLD_QUEST_API_UNAVAILABLE
+            color = {0.5, 0.5, 0.5}
         end
 
-        if #questIds < 2 then
-            mainFrame.wqText2:SetText("")
-        end
+        textObj:SetText(string.format("%s: %s: %s", prefix, questName, statusText))
+        textObj:SetTextColor(color[1], color[2], color[3])
     end
 
     -- 窗口显示时启动定时器
