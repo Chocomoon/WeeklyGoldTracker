@@ -364,10 +364,25 @@ function SortCharacters(list, field, ascending)
             return false
         end
         if ascending then
-            return va < vb
+            if va < vb then return true end
+            if va > vb then return false end
         else
-            return va > vb
+            if va > vb then return true end
+            if va < vb then return false end
         end
+        if type(field) == "number" then
+            local va2 = a.data.vaultSlots or 0
+            local vb2 = b.data.vaultSlots or 0
+            if va2 ~= vb2 then
+                return (va2 < vb2) == ascending
+            end
+            local va3 = a.data.ilvl or 0
+            local vb3 = b.data.ilvl or 0
+            if va3 ~= vb3 then
+                return (va3 < vb3) == ascending
+            end
+        end
+        return false
     end)
 end
 
