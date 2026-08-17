@@ -58,7 +58,7 @@ local function GetTasks()
     EnsureDB()
     if not WeeklyGoldTrackerDB.config.tasks then
         WeeklyGoldTrackerDB.config.tasks = {
-            { id = 93913, name = (L.COL_TASK1 or "周常") },
+            { id = 98172, name = (L.COL_TASK1 or "周常") },
             { id = 90574, name = (L.COL_TASK2 or "符文石") },
             { id = 92713, name = (L.COL_TASK3 or "7神器") },
             { id = 89507, name = (L.COL_TASK4 or "丰饶") },

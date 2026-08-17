@@ -793,7 +793,7 @@ function CreateMainFrame()
                     taskText:SetPoint("LEFT", xOff + 5, 0)
                     taskText:SetWidth(taskW - 10)
 
-                    local isWeeklyQuest = (info.id == 93913)
+                    local isWeeklyQuest = (info.id == 98172)
                     if charLevel < 90 and isWeeklyQuest then
                         taskText:SetText("--")
                         taskText:SetTextColor(0.5, 0.5, 0.5)
