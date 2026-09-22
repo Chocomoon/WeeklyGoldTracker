@@ -12,11 +12,12 @@ local L = {
     COL_ILVL = "iLvl",
     COL_VAULT = "Vault",
     COL_GOLD = "Gold",
-    COL_TASK1 = "Weekly",
-    COL_TASK2 = "Rune Stone",
-    COL_TASK3 = "7 Relics",
-    COL_TASK4 = "Dundun",
-    COL_TASK5 = "Task 5",
+    COL_TASK1 = "4-Choice Weekly",
+    COL_TASK2 = "Weekly",
+    COL_TASK3 = "Rune Stone",
+    COL_TASK4 = "7 Relics",
+    COL_TASK5 = "Dundun",
+    COL_TASK6 = "Task 5",
     
     -- Status text
     VAULT_YES = "Yes",

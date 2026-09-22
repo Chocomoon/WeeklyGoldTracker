@@ -58,13 +58,12 @@ local function GetTasks()
     EnsureDB()
     if not WeeklyGoldTrackerDB.config.tasks then
         WeeklyGoldTrackerDB.config.tasks = {
-            { id = 98172, name = (L.COL_TASK1 or "碎片周常") },
-            { id = 90574, name = (L.COL_TASK2 or "符文石") },
-            { id = 92713, name = (L.COL_TASK3 or "哈籁") },
-            { id = 89507, name = (L.COL_TASK4 or "丰饶") },
-            { id = 96718, ids = {96718, 96714}, name = (L.COL_TASK5 or "虚空决战") },
-            { id = nil,   name = (L.COL_TASK6 or "任务6") },
-            { id = nil,   name = (L.COL_TASK7 or "任务7") },
+            { id = 98232, ids = {93766, 93767, 93769, 93889, 93890, 93892, 93909, 93910, 93911, 93912, 93913, 94457, 95842, 95843, 96727, 98232}, name = (L.COL_TASK1 or "4选1周常") },
+            { id = 98172, name = (L.COL_TASK2 or "碎片周常") },
+            { id = 90574, name = (L.COL_TASK3 or "符文石") },
+            { id = 92713, name = (L.COL_TASK4 or "哈籁") },
+            { id = 89507, name = (L.COL_TASK5 or "丰饶") },
+            { id = 96718, ids = {96718, 96714}, name = (L.COL_TASK6 or "虚空决战") },
         }
     end
     return WeeklyGoldTrackerDB.config.tasks
@@ -183,7 +182,7 @@ local function BuildPanel()
     addY(-25)
 
     local tasks = GetTasks()
-    for i = 1, 7 do
+    for i = 1, #tasks do
         local label = masterScrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         label:SetPoint("TOPLEFT", 30, y)
         label:SetText(string.format(L.CONFIG_TASK_LABEL, i))

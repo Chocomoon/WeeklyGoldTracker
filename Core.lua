@@ -26,36 +26,54 @@ WeeklyGoldTrackerDB = WeeklyGoldTrackerDB or {
     lastResetTimeStr = nil,
 }
 
+-- ★ 4选1周常任务池（任一完成即完成，升序）
+local FOUR_CHOICE_POOL = {93766, 93767, 93769, 93889, 93890, 93892, 93909, 93910, 93911, 93912, 93913, 94457, 95842, 95843, 96727, 98232}
+
+local function DefaultTasks()
+    return {
+        { id = 98232, ids = FOUR_CHOICE_POOL, name = L.COL_TASK1 or "4选1周常" },
+        { id = 98172, name = L.COL_TASK2 or "碎片周常" },
+        { id = 90574, name = L.COL_TASK3 or "符文石" },
+        { id = 92713, name = L.COL_TASK4 or "哈籁" },
+        { id = 89507, name = L.COL_TASK5 or "丰饶" },
+        { id = 96718, ids = {96718, 96714}, name = L.COL_TASK6 or "虚空决战" },
+    }
+end
+
+-- ★ 旧版任务配置迁移：7项旧布局（首项为碎片周常98172）→ 6项新布局
+local function MigrateLegacyTasks(config)
+    local tasks = config.tasks
+    if not tasks or #tasks ~= 7 or not tasks[1] or tasks[1].id ~= 98172 then
+        return false
+    end
+    local newTasks = { { id = 98232, ids = FOUR_CHOICE_POOL, name = L.COL_TASK1 or "4选1周常" } }
+    for i = 1, 5 do
+        newTasks[i + 1] = tasks[i]
+    end
+    config.tasks = newTasks
+    return true
+end
+
 -- ★ 初始化任务配置
 local function InitTaskConfig()
     local config = WeeklyGoldTrackerDB.config
     if not config.tasks then
-        config.tasks = {
-            { id = 98172, name = L.COL_TASK1 or "碎片周常" },
-            { id = 90574, name = L.COL_TASK2 or "符文石" },
-            { id = 92713, name = L.COL_TASK3 or "哈籁" },
-            { id = 89507, name = L.COL_TASK4 or "丰饶" },
-            { id = 96718, ids = {96718, 96714}, name = L.COL_TASK5 or "虚空决战" },
-            { id = nil,   name = L.COL_TASK6 or "任务6" },
-            { id = nil,   name = L.COL_TASK7 or "任务7" },
-        }
+        config.tasks = DefaultTasks()
     else
+        MigrateLegacyTasks(config)
         for i, task in ipairs(config.tasks) do
             if not task.name then
                 task.name = L["COL_TASK"..i] or ("任务"..i)
             end
-            if not task.id then
-                task.id = nil
-            end
         end
-        while #config.tasks < 7 do
+        while #config.tasks < 6 do
             local idx = #config.tasks + 1
             table.insert(config.tasks, { id = nil, name = L["COL_TASK"..idx] or ("任务"..idx) })
         end
     end
     if config.task5 and config.task5 > 0 then
-        if not config.tasks[5].id or config.tasks[5].id == 0 then
-            config.tasks[5].id = config.task5
+        if not config.tasks[6].id or config.tasks[6].id == 0 then
+            config.tasks[6].id = config.task5
         end
         config.task5 = nil
     end
