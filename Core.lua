@@ -31,9 +31,9 @@ local function InitTaskConfig()
     local config = WeeklyGoldTrackerDB.config
     if not config.tasks then
         config.tasks = {
-            { id = 98172, name = L.COL_TASK1 or "周常" },
+            { id = 98172, name = L.COL_TASK1 or "碎片周常" },
             { id = 90574, name = L.COL_TASK2 or "符文石" },
-            { id = 92713, name = L.COL_TASK3 or "7神器" },
+            { id = 92713, name = L.COL_TASK3 or "哈籁" },
             { id = 89507, name = L.COL_TASK4 or "丰饶" },
             { id = 96718, ids = {96718, 96714}, name = L.COL_TASK5 or "虚空决战" },
             { id = nil,   name = L.COL_TASK6 or "任务6" },
@@ -453,12 +453,25 @@ local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("QUEST_LOG_UPDATE")
+f:RegisterEvent("WEEKLY_REWARDS_UPDATE")
+f:RegisterEvent("WEEKLY_REWARDS_ITEM_CHANGED")
 
 local updateCooldown = 0
 function OnQuestLogUpdate()
     local now = time()
     if now - updateCooldown < 1 then return end
     updateCooldown = now
+    UpdateCurrentCharacterData(true)
+    if mainFrame and mainFrame:IsShown() then
+        RefreshTable()
+    end
+end
+
+local weeklyCooldown = 0
+function OnWeeklyRewardsUpdate()
+    local now = time()
+    if now - weeklyCooldown < 1 then return end
+    weeklyCooldown = now
     UpdateCurrentCharacterData(true)
     if mainFrame and mainFrame:IsShown() then
         RefreshTable()
@@ -474,6 +487,8 @@ f:SetScript("OnEvent", function(self, event, ...)
         CreateMinimapButton()
     elseif event == "QUEST_LOG_UPDATE" then
         OnQuestLogUpdate()
+    elseif event == "WEEKLY_REWARDS_UPDATE" or event == "WEEKLY_REWARDS_ITEM_CHANGED" then
+        OnWeeklyRewardsUpdate()
     end
 end)
 
