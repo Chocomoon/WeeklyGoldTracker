@@ -587,6 +587,10 @@ function CreateMainFrame()
                     headers[headerIndex]:SetSize(newTaskColWidth, 40)
                     headers[headerIndex]:ClearAllPoints()
                     headers[headerIndex]:SetPoint("TOPLEFT", 10 + currentX, headerY)
+                    if headers[headerIndex].label then
+                        headers[headerIndex].label:SetText(info.label)
+                    end
+                    headers[headerIndex].field = info.id
                     currentX = currentX + newTaskColWidth
                     headerIndex = headerIndex + 1
                 end
