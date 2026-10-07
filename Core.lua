@@ -471,29 +471,36 @@ local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("QUEST_LOG_UPDATE")
+f:RegisterEvent("QUEST_TURNED_IN")
+f:RegisterEvent("QUEST_FINISHED")
+f:RegisterEvent("QUEST_AUTOCOMPLETE")
 f:RegisterEvent("WEEKLY_REWARDS_UPDATE")
 f:RegisterEvent("WEEKLY_REWARDS_ITEM_CHANGED")
 
-local updateCooldown = 0
-function OnQuestLogUpdate()
-    local now = time()
-    if now - updateCooldown < 1 then return end
-    updateCooldown = now
+-- 任务状态刷新：等待事件簇沉淀后再采样，避免在完成标志写入前读到旧值
+local lastTaskRefresh = 0
+local pendingTaskRefresh = nil
+
+local function DoTaskRefresh()
+    pendingTaskRefresh = nil
+    local elapsed = GetTime() - lastTaskRefresh
+    if elapsed < 0.5 then
+        pendingTaskRefresh = C_Timer.NewTimer(0.5 - elapsed + 0.05, DoTaskRefresh)
+        return
+    end
+    lastTaskRefresh = GetTime()
     UpdateCurrentCharacterData(true)
     if mainFrame and mainFrame:IsShown() then
         RefreshTable()
     end
 end
 
-local weeklyCooldown = 0
-function OnWeeklyRewardsUpdate()
-    local now = time()
-    if now - weeklyCooldown < 1 then return end
-    weeklyCooldown = now
-    UpdateCurrentCharacterData(true)
-    if mainFrame and mainFrame:IsShown() then
-        RefreshTable()
+function ScheduleTaskRefresh()
+    if pendingTaskRefresh then
+        pendingTaskRefresh:Cancel()
+        pendingTaskRefresh = nil
     end
+    pendingTaskRefresh = C_Timer.NewTimer(0.3, DoTaskRefresh)
 end
 
 f:SetScript("OnEvent", function(self, event, ...)
@@ -503,10 +510,13 @@ f:SetScript("OnEvent", function(self, event, ...)
         PerformWeeklyReset()
         UpdateCurrentCharacterData(true)
         CreateMinimapButton()
-    elseif event == "QUEST_LOG_UPDATE" then
-        OnQuestLogUpdate()
-    elseif event == "WEEKLY_REWARDS_UPDATE" or event == "WEEKLY_REWARDS_ITEM_CHANGED" then
-        OnWeeklyRewardsUpdate()
+    elseif event == "QUEST_LOG_UPDATE"
+        or event == "QUEST_TURNED_IN"
+        or event == "QUEST_FINISHED"
+        or event == "QUEST_AUTOCOMPLETE"
+        or event == "WEEKLY_REWARDS_UPDATE"
+        or event == "WEEKLY_REWARDS_ITEM_CHANGED" then
+        ScheduleTaskRefresh()
     end
 end)
 
