@@ -10,7 +10,8 @@
         "ACCEPT",
         "CANCEL",
         "StaticPopup_Show",
-        "LOCALIZED_CLASS_NAMES_MALE"
+        "LOCALIZED_CLASS_NAMES_MALE",
+        "MenuResponse"
     ],
     "Lua.runtime.version": "Lua 5.1",
     "Lua.runtime.builtin": {

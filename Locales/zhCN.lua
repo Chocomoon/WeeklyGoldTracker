@@ -35,7 +35,13 @@ local L = {
     ADD_BUTTON = "添加",
     DELETE_BUTTON = "删除",
     CONFIRM = "确定",
-    
+
+    -- 服务器筛选
+    REALM_FILTER_ALL = "全部服务器",
+    REALM_FILTER_PARTIAL = "部分服务器",
+    REALM_FILTER_NONE = "无",
+    REALM_SELECT_ALL = "全选",
+
     -- 配置界面
     CONFIG_TITLE = "每周金币任务追踪器设置",
     CONFIG_TASK_SECTION = "任务配置 (可自定义名称和ID):",

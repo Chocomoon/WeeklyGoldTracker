@@ -35,7 +35,13 @@ local L = {
     ADD_BUTTON = "Add",
     DELETE_BUTTON = "Delete",
     CONFIRM = "Confirm",
-    
+
+    -- Realm filter
+    REALM_FILTER_ALL = "All Realms",
+    REALM_FILTER_PARTIAL = "Some Realms",
+    REALM_FILTER_NONE = "None",
+    REALM_SELECT_ALL = "Select All",
+
     -- Config panel
     CONFIG_TITLE = "Weekly Gold Tracker Settings",
     CONFIG_TASK_SECTION = "Quest Configuration (customizable name and ID):",

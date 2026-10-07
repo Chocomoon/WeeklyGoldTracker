@@ -212,6 +212,77 @@ function CreateMainFrame()
     end)
     mainFrame.filterBtn = filterBtn
 
+    -- ★ 服务器筛选下拉框（选项聚合自角色列表，多选，默认全选）
+    local realmDropdown = CreateFrame("DropdownButton", nil, mainFrame, "WowStyle1DropdownTemplate")
+    realmDropdown:SetSize(130, 26)
+    realmDropdown:SetPoint("RIGHT", filterBtn, "LEFT", -10, 0)
+    mainFrame.realmDropdown = realmDropdown
+
+    local function GetRealmDropdownLabel()
+        local shown, total = WGT.GetRealmStats()
+        if total > 0 and shown == total then
+            return L.REALM_FILTER_ALL or "全部服务器"
+        elseif shown == 0 then
+            return L.REALM_FILTER_NONE or "无"
+        else
+            return L.REALM_FILTER_PARTIAL or "部分服务器"
+        end
+    end
+
+    -- 接入 DropdownSelectionTextMixin 管线：覆盖其默认的“拼接所有勾选项文本”行为
+    realmDropdown:SetSelectionText(GetRealmDropdownLabel)
+
+    local function UpdateRealmDropdownText()
+        realmDropdown:SetText(GetRealmDropdownLabel())
+    end
+    mainFrame.UpdateRealmDropdownText = UpdateRealmDropdownText
+
+    realmDropdown:SetupMenu(function(dropdown, rootDescription)
+        rootDescription:SetTag("WGT_REALM_FILTER")
+        local realms = WGT.GetRealmList()
+
+        rootDescription:CreateCheckbox(L.REALM_SELECT_ALL or "全选",
+            function()
+                local shown, total = WGT.GetRealmStats()
+                return total > 0 and shown == total
+            end,
+            function()
+                WGT.ShowAllRealms()
+                UpdateRealmDropdownText()
+                RefreshTable()
+                return MenuResponse.Refresh
+            end)
+
+        rootDescription:CreateCheckbox(L.REALM_FILTER_NONE or "无",
+            function()
+                local shown = WGT.GetRealmStats()
+                return shown == 0
+            end,
+            function()
+                WGT.HideAllRealms()
+                UpdateRealmDropdownText()
+                RefreshTable()
+                return MenuResponse.Refresh
+            end)
+
+        rootDescription:CreateDivider()
+        if #realms == 0 then
+            rootDescription:CreateTitle(L.MSG_NO_RECORD or "尚无角色数据，请先登录各角色")
+            return
+        end
+        for _, realm in ipairs(realms) do
+            rootDescription:CreateCheckbox(realm,
+                function() return WGT.IsRealmShown(realm) end,
+                function()
+                    WGT.SetRealmShown(realm, not WGT.IsRealmShown(realm))
+                    UpdateRealmDropdownText()
+                    RefreshTable()
+                    return MenuResponse.Refresh
+                end)
+        end
+    end)
+    UpdateRealmDropdownText()
+
     -- 更新按钮
     local updateBtn = CreateFrame("Button", nil, mainFrame)
     updateBtn:SetSize(110, 26)
@@ -527,6 +598,7 @@ function CreateMainFrame()
 
     -- ====== 刷新表格函数 ======
     function RefreshTable()
+        UpdateRealmDropdownText()
         local taskLabels = WGT.GetTaskLabels()
         local visibleTaskCount = 0
         for _, info in ipairs(taskLabels) do
@@ -661,6 +733,17 @@ function CreateMainFrame()
                 end
             end
             displayList = filtered
+        end
+
+        -- 服务器筛选（含当前角色在内一律应用，未记录服务器的旧数据视为显示）
+        do
+            local realmFiltered = {}
+            for _, entry in ipairs(displayList) do
+                if WGT.IsRealmShown(entry.data.realm) then
+                    table.insert(realmFiltered, entry)
+                end
+            end
+            displayList = realmFiltered
         end
 
         local dynamicColWidths = mainFrame.dynamicColWidths or colWidths

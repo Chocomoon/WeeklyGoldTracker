@@ -339,6 +339,73 @@ function RemoveCharacter(key)
     return false
 end
 
+-- ================= 服务器筛选 =================
+-- 聚合角色列表中的服务器（去重排序）
+function GetRealmList()
+    local seen, list = {}, {}
+    for _, data in pairs(WeeklyGoldTrackerDB.characters) do
+        local realm = data.realm
+        if realm and realm ~= "" and not seen[realm] then
+            seen[realm] = true
+            table.insert(list, realm)
+        end
+    end
+    local function realmLess(a, b)
+        if strcmputf8i then
+            return strcmputf8i(a, b) < 0
+        end
+        return a < b
+    end
+    table.sort(list, realmLess)
+    return list
+end
+
+-- 只持久化“未勾选”集合：nil/缺省 = 全选，新服务器默认勾选
+local function GetUncheckedRealms()
+    if not WeeklyGoldTrackerDB.config.realmUnchecked then
+        WeeklyGoldTrackerDB.config.realmUnchecked = {}
+    end
+    return WeeklyGoldTrackerDB.config.realmUnchecked
+end
+
+function IsRealmShown(realm)
+    if not realm then return true end
+    local unchecked = WeeklyGoldTrackerDB.config.realmUnchecked
+    return not (unchecked and unchecked[realm])
+end
+
+function SetRealmShown(realm, shown)
+    if not realm then return end
+    local unchecked = GetUncheckedRealms()
+    if shown then
+        unchecked[realm] = nil
+    else
+        unchecked[realm] = true
+    end
+end
+
+function ShowAllRealms()
+    WeeklyGoldTrackerDB.config.realmUnchecked = {}
+end
+
+function HideAllRealms()
+    local unchecked = GetUncheckedRealms()
+    for _, realm in ipairs(GetRealmList()) do
+        unchecked[realm] = true
+    end
+end
+
+function GetRealmStats()
+    local list = GetRealmList()
+    local shown = 0
+    for _, realm in ipairs(list) do
+        if IsRealmShown(realm) then
+            shown = shown + 1
+        end
+    end
+    return shown, #list
+end
+
 function GetTaskLabels()
     local labels = {}
     local tasks = GetConfiguredQuests()
@@ -594,4 +661,10 @@ _G["WeeklyGoldTracker"] = {
     ActiveWorldMapID = ActiveWorldMapID,
     RemoveCharacter = RemoveCharacter,
     OpenConfigPanel = OpenConfigPanel,
+    GetRealmList = GetRealmList,
+    IsRealmShown = IsRealmShown,
+    SetRealmShown = SetRealmShown,
+    ShowAllRealms = ShowAllRealms,
+    HideAllRealms = HideAllRealms,
+    GetRealmStats = GetRealmStats,
 }

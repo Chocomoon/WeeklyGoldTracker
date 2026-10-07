@@ -35,7 +35,13 @@ local L = {
     ADD_BUTTON = "新增",
     DELETE_BUTTON = "刪除",
     CONFIRM = "確定",
-    
+
+    -- 伺服器篩選
+    REALM_FILTER_ALL = "全部伺服器",
+    REALM_FILTER_PARTIAL = "部分伺服器",
+    REALM_FILTER_NONE = "無",
+    REALM_SELECT_ALL = "全選",
+
     -- 設定界面
     CONFIG_TITLE = "每週金幣任務追蹤器設定",
     CONFIG_TASK_SECTION = "任務配置 (可自訂名稱和ID):",
