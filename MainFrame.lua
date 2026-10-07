@@ -214,9 +214,19 @@ function CreateMainFrame()
 
     -- ★ 服务器筛选下拉框（选项聚合自角色列表，多选，默认全选）
     local realmDropdown = CreateFrame("DropdownButton", nil, mainFrame, "WowStyle1DropdownTemplate")
-    realmDropdown:SetSize(130, 26)
+    realmDropdown:SetSize(100, 26)
     realmDropdown:SetPoint("RIGHT", filterBtn, "LEFT", -10, 0)
     mainFrame.realmDropdown = realmDropdown
+
+    -- 扁平化：复用 StyleButton 外观，隐藏模板自带的立体背景与箭头
+    StyleButton(realmDropdown)
+    realmDropdown.Background:Hide()
+    -- 扁平箭头：FontString ↓ 与正文同字体同中心，无阴影、对齐精确
+    realmDropdown.Arrow:Hide()
+    local realmDropdownArrow = realmDropdown:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    realmDropdownArrow:SetPoint("RIGHT", realmDropdown, "RIGHT", -6, 0)
+    realmDropdownArrow:SetText("↓")
+    realmDropdownArrow:SetTextColor(0.9, 0.9, 0.95, 1)
 
     local function GetRealmDropdownLabel()
         local shown, total = WGT.GetRealmStats()
