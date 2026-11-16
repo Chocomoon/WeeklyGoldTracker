@@ -267,14 +267,12 @@ function WGT.UpdateCurrentCharacterData(silent)
                 end
                 charData.tasks[mainID] = anyDone
             else
+                -- 客户端查不到对应任务时该 API 返回 nil，统一按未完成落盘。
+                -- 旧版此处曾回退到 GetSpellCooldown：该全局在 12.x 已移除（迁入
+                -- C_Spell），且传入的是任务 ID 而非法术 ID，分支从未被触发，已删。
                 local done = C_QuestLog.IsQuestFlaggedCompleted(mainID)
                 if done == nil then
-                    local start, duration = GetSpellCooldown(mainID)
-                    if start and duration then
-                        done = (duration == 0 or start + duration <= time())
-                    else
-                        done = false
-                    end
+                    done = false
                 end
                 charData.tasks[mainID] = done
             end
