@@ -22,16 +22,16 @@ local function FormatMoney(amount)
     end
 end
 
-function ToggleMainFrame()
+function WGT.ToggleMainFrame()
     if not mainFrame then
-        CreateMainFrame()
+        WGT.CreateMainFrame()
     end
     if mainFrame:IsShown() then
         mainFrame:Hide()
     else
         mainFrame:Show()
-        if RefreshTable then
-            RefreshTable()
+        if WGT.RefreshTable then
+            WGT.RefreshTable()
         else
             print("|cFFFF0000[WGT] 刷新表格函数未初始化，请重载UI|r")
         end
@@ -39,7 +39,7 @@ function ToggleMainFrame()
 end
 
 -- ★ 重置窗口位置到屏幕中央
-function ResetFramePosition()
+function WGT.ResetFramePosition()
     if mainFrame then
         mainFrame:ClearAllPoints()
         mainFrame:SetPoint("CENTER")
@@ -50,7 +50,7 @@ function ResetFramePosition()
     end
 end
 
-function CreateMainFrame()
+function WGT.CreateMainFrame()
     if mainFrame then return end
 
     mainFrame = CreateFrame("Frame", "WeeklyGoldTrackerFrame", UIParent, "BackdropTemplate")
@@ -208,7 +208,7 @@ function CreateMainFrame()
         else
             filterBtn.text:SetText(L.HIDE_LOW_LEVEL or "隐藏80级以下角色")
         end
-        RefreshTable()
+        WGT.RefreshTable()
     end)
     mainFrame.filterBtn = filterBtn
 
@@ -259,7 +259,7 @@ function CreateMainFrame()
             function()
                 WGT.ShowAllRealms()
                 UpdateRealmDropdownText()
-                RefreshTable()
+                WGT.RefreshTable()
                 return MenuResponse.Refresh
             end)
 
@@ -271,7 +271,7 @@ function CreateMainFrame()
             function()
                 WGT.HideAllRealms()
                 UpdateRealmDropdownText()
-                RefreshTable()
+                WGT.RefreshTable()
                 return MenuResponse.Refresh
             end)
 
@@ -286,7 +286,7 @@ function CreateMainFrame()
                 function()
                     WGT.SetRealmShown(realm, not WGT.IsRealmShown(realm))
                     UpdateRealmDropdownText()
-                    RefreshTable()
+                    WGT.RefreshTable()
                     return MenuResponse.Refresh
                 end)
         end
@@ -307,7 +307,7 @@ function CreateMainFrame()
     updateBtn:SetScript("OnClick", function()
         WGT.PerformWeeklyReset()
         WGT.UpdateCurrentCharacterData(false)
-        RefreshTable()
+        WGT.RefreshTable()
     end)
 
     -- ★ 世界任务单行显示（位于原两行中间）
@@ -462,7 +462,7 @@ function CreateMainFrame()
                 sortField = field
                 sortAscending = true
             end
-            RefreshTable()
+            WGT.RefreshTable()
         end)
 
         if isDisabled then
@@ -607,7 +607,7 @@ function CreateMainFrame()
     mainFrame.taskColWidth = taskColWidth
 
     -- ====== 刷新表格函数 ======
-    function RefreshTable()
+    function WGT.RefreshTable()
         UpdateRealmDropdownText()
         local taskLabels = WGT.GetTaskLabels()
         local visibleTaskCount = 0
@@ -970,7 +970,3 @@ function CreateMainFrame()
 
     mainFrame:Hide()
 end
-
-_G["WGT_ToggleMainFrame"] = ToggleMainFrame
-_G["RefreshTable"] = RefreshTable
-_G["ResetFramePosition"] = ResetFramePosition

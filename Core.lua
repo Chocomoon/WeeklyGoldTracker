@@ -3,7 +3,11 @@ local addonName = "WeeklyGoldTracker"
 local L = _G["WeeklyGoldTracker_Locale"] or {}
 local debug = false
 
-function ToggleDebug()
+-- ★ 命名空间：所有公开函数挂在此表，不再向 _G 泄漏裸全局
+local WGT = _G["WeeklyGoldTracker"] or {}
+_G["WeeklyGoldTracker"] = WGT
+
+function WGT.ToggleDebug()
     debug = not debug
     if debug then
         print("|cFF00FF00[WGT] 调试模式已开启|r")
@@ -96,21 +100,21 @@ local function InitTaskConfig()
     end
 end
 
-function GetConfiguredQuests()
+function WGT.GetConfiguredQuests()
     InitTaskConfig()
     return WeeklyGoldTrackerDB.config.tasks
 end
 
-function GetWorldQuestIds()
+function WGT.GetWorldQuestIds()
     InitTaskConfig()
     return WeeklyGoldTrackerDB.config.worldQuestIds
 end
 
-function SetTaskConfig(tasks)
+function WGT.SetTaskConfig(tasks)
     WeeklyGoldTrackerDB.config.tasks = tasks
 end
 
-function SetWorldQuestIds(ids)
+function WGT.SetWorldQuestIds(ids)
     WeeklyGoldTrackerDB.config.worldQuestIds = ids
 end
 
@@ -143,7 +147,7 @@ local function ResolveActiveWorld()
     return nil
 end
 
-function ActiveWorldMapID()
+function WGT.ActiveWorldMapID()
     local mapID, mapName = ResolveActiveWorld()
     return mapID, mapName
 end
@@ -169,7 +173,7 @@ end
 -- ★ 全局重置逻辑
 local function ResetAllCharacterData()
     InitTaskConfig()
-    local tasks = GetConfiguredQuests()
+    local tasks = WGT.GetConfiguredQuests()
     for _, data in pairs(WeeklyGoldTrackerDB.characters) do
         if not data.tasks then data.tasks = {} end
         for _, task in ipairs(tasks) do
@@ -187,7 +191,7 @@ local function ResetAllCharacterData()
     end
 end
 
-function PerformWeeklyReset()
+function WGT.PerformWeeklyReset()
     local now = time()
     local cycleStart = GetThursdayStart()
     local cycleEnd = GetNextThursdayEnd()
@@ -223,7 +227,7 @@ local function GetCharacterKey()
 end
 
 -- 更新当前角色的数据
-function UpdateCurrentCharacterData(silent)
+function WGT.UpdateCurrentCharacterData(silent)
     silent = silent or false
     local key = GetCharacterKey()
     if not key then return end
@@ -237,7 +241,7 @@ function UpdateCurrentCharacterData(silent)
     charData.lastLogin = time()
 
     charData.tasks = charData.tasks or {}
-    local tasks = GetConfiguredQuests()
+    local tasks = WGT.GetConfiguredQuests()
     for _, task in ipairs(tasks) do
         local mainID = task.id
         if mainID and mainID > 0 then
@@ -277,8 +281,8 @@ function UpdateCurrentCharacterData(silent)
         end
     end
 
-    charData.vaultClaimable = CheckVaultClaimable()
-    charData.vaultSlots = GetVaultActiveSlots()
+    charData.vaultClaimable = WGT.CheckVaultClaimable()
+    charData.vaultSlots = WGT.GetVaultActiveSlots()
     if debug then print("[WGT] vaultClaimable=", tostring(charData.vaultClaimable), "vaultSlots=", tostring(charData.vaultSlots)) end
     local _, equippedILvl = GetAverageItemLevel()
     charData.ilvl = equippedILvl
@@ -289,14 +293,14 @@ function UpdateCurrentCharacterData(silent)
     end
 end
 
-function CheckVaultClaimable()
+function WGT.CheckVaultClaimable()
     if C_WeeklyRewards and C_WeeklyRewards.HasAvailableRewards then
         return C_WeeklyRewards.HasAvailableRewards() == true
     end
     return false
 end
 
-function GetVaultActiveSlots()
+function WGT.GetVaultActiveSlots()
     if not C_WeeklyRewards or not C_WeeklyRewards.GetActivities then
         return nil
     end
@@ -322,7 +326,7 @@ function GetVaultActiveSlots()
     return totalCount
 end
 
-function GetAllCharacters()
+function WGT.GetAllCharacters()
     local list = {}
     for key, data in pairs(WeeklyGoldTrackerDB.characters) do
         table.insert(list, { key = key, data = data })
@@ -330,7 +334,7 @@ function GetAllCharacters()
     return list
 end
 
-function RemoveCharacter(key)
+function WGT.RemoveCharacter(key)
     if not key then return false end
     if WeeklyGoldTrackerDB.characters[key] then
         WeeklyGoldTrackerDB.characters[key] = nil
@@ -341,7 +345,7 @@ end
 
 -- ================= 服务器筛选 =================
 -- 聚合角色列表中的服务器（去重排序）
-function GetRealmList()
+function WGT.GetRealmList()
     local seen, list = {}, {}
     for _, data in pairs(WeeklyGoldTrackerDB.characters) do
         local realm = data.realm
@@ -368,13 +372,13 @@ local function GetUncheckedRealms()
     return WeeklyGoldTrackerDB.config.realmUnchecked
 end
 
-function IsRealmShown(realm)
+function WGT.IsRealmShown(realm)
     if not realm then return true end
     local unchecked = WeeklyGoldTrackerDB.config.realmUnchecked
     return not (unchecked and unchecked[realm])
 end
 
-function SetRealmShown(realm, shown)
+function WGT.SetRealmShown(realm, shown)
     if not realm then return end
     local unchecked = GetUncheckedRealms()
     if shown then
@@ -384,31 +388,31 @@ function SetRealmShown(realm, shown)
     end
 end
 
-function ShowAllRealms()
+function WGT.ShowAllRealms()
     WeeklyGoldTrackerDB.config.realmUnchecked = {}
 end
 
-function HideAllRealms()
+function WGT.HideAllRealms()
     local unchecked = GetUncheckedRealms()
-    for _, realm in ipairs(GetRealmList()) do
+    for _, realm in ipairs(WGT.GetRealmList()) do
         unchecked[realm] = true
     end
 end
 
-function GetRealmStats()
-    local list = GetRealmList()
+function WGT.GetRealmStats()
+    local list = WGT.GetRealmList()
     local shown = 0
     for _, realm in ipairs(list) do
-        if IsRealmShown(realm) then
+        if WGT.IsRealmShown(realm) then
             shown = shown + 1
         end
     end
     return shown, #list
 end
 
-function GetTaskLabels()
+function WGT.GetTaskLabels()
     local labels = {}
-    local tasks = GetConfiguredQuests()
+    local tasks = WGT.GetConfiguredQuests()
     for _, task in ipairs(tasks) do
         table.insert(labels, {
             id = task.id,
@@ -421,7 +425,7 @@ function GetTaskLabels()
     return labels
 end
 
-function SortCharacters(list, field, ascending)
+function WGT.SortCharacters(list, field, ascending)
     table.sort(list, function(a, b)
         local va, vb
         if field == "name" then
@@ -471,9 +475,9 @@ function SortCharacters(list, field, ascending)
     end)
 end
 
-function GetFixedQuestIds()
+function WGT.GetFixedQuestIds()
     local ids = {}
-    local tasks = GetConfiguredQuests()
+    local tasks = WGT.GetConfiguredQuests()
     for _, task in ipairs(tasks) do
         if task.id and task.id > 0 then
             table.insert(ids, task.id)
@@ -491,7 +495,7 @@ end
 
 -- ================= 小地图按钮 =================
 local minimapButton = nil
-function CreateMinimapButton()
+function WGT.CreateMinimapButton()
     if minimapButton then return end
     minimapButton = CreateFrame("Button", "WeeklyGoldTrackerMinimapButton", Minimap)
     minimapButton:SetSize(32, 32)
@@ -521,11 +525,11 @@ function CreateMinimapButton()
     minimapButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     minimapButton:SetScript("OnClick", function(self, button)
         if button == "LeftButton" then
-            if WGT_ToggleMainFrame then
-                WGT_ToggleMainFrame()
+            if WGT.ToggleMainFrame then
+                WGT.ToggleMainFrame()
             end
         elseif button == "RightButton" then
-            OpenConfigPanel()
+            WGT.OpenConfigPanel()
         end
     end)
     minimapButton:RegisterForDrag("LeftButton")
@@ -556,13 +560,13 @@ local function DoTaskRefresh()
         return
     end
     lastTaskRefresh = GetTime()
-    UpdateCurrentCharacterData(true)
-    if mainFrame and mainFrame:IsShown() then
-        RefreshTable()
+    WGT.UpdateCurrentCharacterData(true)
+    if mainFrame and mainFrame:IsShown() and WGT.RefreshTable then
+        WGT.RefreshTable()
     end
 end
 
-function ScheduleTaskRefresh()
+function WGT.ScheduleTaskRefresh()
     if pendingTaskRefresh then
         pendingTaskRefresh:Cancel()
         pendingTaskRefresh = nil
@@ -574,28 +578,28 @@ f:SetScript("OnEvent", function(self, event, ...)
     if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
         InitTaskConfig()
         EnsureLastResetTimeStr()
-        PerformWeeklyReset()
-        UpdateCurrentCharacterData(true)
-        CreateMinimapButton()
+        WGT.PerformWeeklyReset()
+        WGT.UpdateCurrentCharacterData(true)
+        WGT.CreateMinimapButton()
     elseif event == "QUEST_LOG_UPDATE"
         or event == "QUEST_TURNED_IN"
         or event == "QUEST_FINISHED"
         or event == "QUEST_AUTOCOMPLETE"
         or event == "WEEKLY_REWARDS_UPDATE"
         or event == "WEEKLY_REWARDS_ITEM_CHANGED" then
-        ScheduleTaskRefresh()
+        WGT.ScheduleTaskRefresh()
     end
 end)
 
-function OpenConfigPanel()
+function WGT.OpenConfigPanel()
     if not Settings or not Settings.OpenToCategory then
         print("|cFFFF0000[WGT] 无法打开设置面板，请重载界面|r")
         return
     end
 
     local success, result = pcall(function()
-        if _G["WGT_ConfigCategoryID"] and type(_G["WGT_ConfigCategoryID"]) == "number" then
-            return Settings.OpenToCategory(_G["WGT_ConfigCategoryID"])
+        if WGT.ConfigCategoryID and type(WGT.ConfigCategoryID) == "number" then
+            return Settings.OpenToCategory(WGT.ConfigCategoryID)
         else
             return Settings.OpenToCategory("WeeklyGoldTracker")
         end
@@ -610,21 +614,21 @@ end
 SLASH_WEEKLYGOLD1 = "/wgt"
 SLASH_WEEKLYGOLD2 = "/weeklygold"
 SlashCmdList["WEEKLYGOLD"] = function()
-    if WGT_ToggleMainFrame then
-        WGT_ToggleMainFrame()
+    if WGT.ToggleMainFrame then
+        WGT.ToggleMainFrame()
     end
 end
 
 SLASH_WGTDEBUG1 = "/wgtdebug"
 SlashCmdList["WGTDEBUG"] = function()
-    ToggleDebug()
+    WGT.ToggleDebug()
 end
 
 -- ★ 重置主窗口位置命令
 SLASH_WGT_RESETPOS1 = "/wgtresetpos"
 SlashCmdList["WGT_RESETPOS"] = function()
-    if ResetFramePosition then
-        ResetFramePosition()
+    if WGT.ResetFramePosition then
+        WGT.ResetFramePosition()
     else
         print("|cFFFF0000[WGT] 重置位置函数未加载，请重载界面|r")
     end
@@ -633,7 +637,7 @@ end
 -- ★ 打开设置面板命令（备用）
 SLASH_WGT_CONFIG1 = "/wgtsettings"
 SlashCmdList["WGT_CONFIG"] = function()
-    OpenConfigPanel()
+    WGT.OpenConfigPanel()
 end
 
 SLASH_WGTFORCE1 = "/wgtrst"
@@ -642,29 +646,6 @@ SlashCmdList["WGTFORCE"] = function()
     print("|cFF00FF00[WGT] 已强制重置所有角色任务状态及宝库数据|r")
 end
 
--- 暴露全局
-_G["WeeklyGoldTracker"] = {
-    UpdateCurrentCharacterData = UpdateCurrentCharacterData,
-    GetAllCharacters = GetAllCharacters,
-    GetTaskLabels = GetTaskLabels,
-    SortCharacters = SortCharacters,
-    CheckVaultClaimable = CheckVaultClaimable,
-    GetCharacterKey = GetCharacterKey,
-    GetFixedQuestIds = GetFixedQuestIds,
-    ToggleDebug = ToggleDebug,
-    PerformWeeklyReset = PerformWeeklyReset,
-    ResetAllCharacterData = ResetAllCharacterData,
-    GetConfiguredQuests = GetConfiguredQuests,
-    SetTaskConfig = SetTaskConfig,
-    GetWorldQuestIds = GetWorldQuestIds,
-    SetWorldQuestIds = SetWorldQuestIds,
-    ActiveWorldMapID = ActiveWorldMapID,
-    RemoveCharacter = RemoveCharacter,
-    OpenConfigPanel = OpenConfigPanel,
-    GetRealmList = GetRealmList,
-    IsRealmShown = IsRealmShown,
-    SetRealmShown = SetRealmShown,
-    ShowAllRealms = ShowAllRealms,
-    HideAllRealms = HideAllRealms,
-    GetRealmStats = GetRealmStats,
-}
+-- 仅暴露 Core 内部的两个 local 函数；其余函数已直接定义在命名空间表上
+WGT.ResetAllCharacterData = ResetAllCharacterData
+WGT.GetCharacterKey = GetCharacterKey

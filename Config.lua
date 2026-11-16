@@ -14,7 +14,7 @@ StaticPopupDialogs["WGT_CONFIRM_RESET"] = {
         if WGT and WGT.ResetAllCharacterData then
             WGT.ResetAllCharacterData()
             print("|cFF00FF00[WGT] " .. L.CONFIG_RESET_SUCCESS .. "|r")
-            RefreshRoleList()
+            WGT.RefreshRoleList()
         end
     end,
     timeout = 0,
@@ -32,7 +32,7 @@ if Settings and Settings.RegisterCanvasLayoutCategory then
     local category = Settings.RegisterCanvasLayoutCategory(panel, addonName)
     if category and category.GetID then
         categoryID = category:GetID()
-        _G["WGT_ConfigCategoryID"] = categoryID
+        WGT.ConfigCategoryID = categoryID
     end
     Settings.RegisterAddOnCategory(category)
 else
@@ -258,12 +258,12 @@ local function BuildPanel()
                 WGT.UpdateCurrentCharacterData(false)
             end
 
-            if _G["RefreshTable"] then
-                _G["RefreshTable"]()
+            if WGT.RefreshTable then
+                WGT.RefreshTable()
             end
 
-            if RefreshRoleList then
-                RefreshRoleList()
+            if WGT.RefreshRoleList then
+                WGT.RefreshRoleList()
             end
         end)
 
@@ -310,8 +310,8 @@ local function BuildPanel()
             SaveWorldQuestIds(filtered)
             print(string.format(L.CONFIG_WORLD_QUEST_SAVED, i, tostring(id)))
 
-            if _G["RefreshTable"] then
-                _G["RefreshTable"]()
+            if WGT.RefreshTable then
+                WGT.RefreshTable()
             end
         end)
 
@@ -383,7 +383,7 @@ local function BuildPanel()
     scrollFrame:SetScrollChild(scrollChild)
     panel.scrollChild = scrollChild
 
-    -- ===== 列头（锚定滚动区顶部上方 25px，位置/宽度在 RefreshRoleList 与行同步）=====
+    -- ===== 列头（锚定滚动区顶部上方 25px，位置/宽度在 WGT.RefreshRoleList 与行同步）=====
     local function CreateHeader(text, field)
         local btn = CreateFrame("Button", nil, masterScrollChild)
         btn:SetSize(1, 20)
@@ -404,7 +404,7 @@ local function BuildPanel()
                 sortField = field
                 sortAscending = true
             end
-            RefreshRoleList()
+            WGT.RefreshRoleList()
         end)
         return btn
     end
@@ -414,13 +414,13 @@ local function BuildPanel()
     local levelHeader = CreateHeader(L.COL_LEVEL, "level")
     local goldHeader = CreateHeader(L.COL_GOLD, "gold")
 
-    -- 将列头存储到 panel 上，供 RefreshRoleList 更新箭头/位置/宽度
+    -- 将列头存储到 panel 上，供 WGT.RefreshRoleList 更新箭头/位置/宽度
     panel.nameHeader = nameHeader
     panel.classHeader = classHeader
     panel.levelHeader = levelHeader
     panel.goldHeader = goldHeader
 
-    -- 设置外层滚动内容高度（初始，实际高度由 RefreshRoleList 更新）
+    -- 设置外层滚动内容高度（初始，实际高度由 WGT.RefreshRoleList 更新）
     panel.baseScrollHeight = math.abs(y)
     masterScrollChild:SetHeight(panel.baseScrollHeight)
 end
@@ -428,7 +428,7 @@ end
 -- ==========================================
 -- 刷新角色列表（模块级别）
 -- ==========================================
-function RefreshRoleList()
+function WGT.RefreshRoleList()
     -- 更新排序箭头
     if panel.nameHeader then
         panel.nameHeader.arrow:SetText(sortField == "name" and (sortAscending and " ↑" or " ↓") or "")
@@ -541,7 +541,7 @@ function RefreshRoleList()
         delBtn:SetScript("OnClick", function()
             if DeleteCharacter(entry.key) then
                 print(string.format(L.CONFIG_DELETE_SUCCESS, data.name or "?"))
-                RefreshRoleList()
+                WGT.RefreshRoleList()
             end
         end)
 
@@ -559,16 +559,16 @@ function RefreshRoleList()
     end
 end
 
--- 每次显示时重建（但 RefreshRoleList 是模块级别，需在 BuildPanel 后调用）
+-- 每次显示时重建（但 WGT.RefreshRoleList 是模块级别，需在 BuildPanel 后调用）
 panel:SetScript("OnShow", function()
     BuildPanel()
-    RefreshRoleList()
+    WGT.RefreshRoleList()
 end)
 
 -- 如果面板已经显示，立即构建
 if panel:IsShown() then
     BuildPanel()
-    RefreshRoleList()
+    WGT.RefreshRoleList()
 end
 
 -- ==========================================
