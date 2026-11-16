@@ -455,11 +455,14 @@ function WGT.CreateMainFrame()
         btn:SetSize(width, 40)
         btn:SetPoint("TOPLEFT", 10 + xOffset, headerY)
         btn.field = field
-        btn:SetScript("OnClick", function()
-            if sortField == field then
+        btn:SetScript("OnClick", function(self)
+            -- 用 self.field 而非闭包变量：任务列在隐藏/恢复后会被重新指派 field
+            local f = self.field
+            if f == nil then return end
+            if sortField == f then
                 sortAscending = not sortAscending
             else
-                sortField = field
+                sortField = f
                 sortAscending = true
             end
             WGT.RefreshTable()
@@ -610,10 +613,26 @@ function WGT.CreateMainFrame()
     function WGT.RefreshTable()
         UpdateRealmDropdownText()
         local taskLabels = WGT.GetTaskLabels()
-        local visibleTaskCount = 0
+        local visibleTasks = {}
         for _, info in ipairs(taskLabels) do
             if not info.disabled then
-                visibleTaskCount = visibleTaskCount + 1
+                table.insert(visibleTasks, info)
+            end
+        end
+        local visibleTaskCount = #visibleTasks
+
+        -- 当前排序列对应的任务被隐藏/清空 ID 时，回落到装等降序，避免"排序箭头消失但仍按隐藏列排"
+        if type(sortField) == "number" then
+            local stillVisible = false
+            for _, info in ipairs(visibleTasks) do
+                if info.id == sortField then
+                    stillVisible = true
+                    break
+                end
+            end
+            if not stillVisible then
+                sortField = "ilvl"
+                sortAscending = false
             end
         end
 
@@ -630,6 +649,10 @@ function WGT.CreateMainFrame()
 
         mainFrame:SetSize(dynamicWidth, 560)
         mainFrame.totalRow:SetSize(dynamicWidth - 40, 28)
+        -- 列数变化后窗口宽度会变，滚动内容宽度跟着走，避免行背景与表头右端错开
+        if scrollChild then
+            scrollChild:SetWidth(math.max(100, dynamicWidth - 40))
+        end
 
         mainFrame.taskColWidth = newTaskColWidth
         mainFrame.dynamicColWidths = {
@@ -644,8 +667,6 @@ function WGT.CreateMainFrame()
 
         WGT.PerformWeeklyReset()
 
-        local currentX = 0
-        local headerIndex = 1
         local fixedColList = {
             {field="seq", width=40},
             {field="name", width=180},
@@ -653,36 +674,47 @@ function WGT.CreateMainFrame()
             {field="ilvl", width=55},
             {field="vault", width=70},
         }
+        local neededHeaders = #fixedColList + visibleTaskCount
+        -- 列头只在建窗口时创建一批；任务被隐藏后恢复、或新增任务列时按需补齐
+        while #headers < neededHeaders do
+            local extra = CreateHeader("", "", 0, 10, false)
+            extra:Hide()
+        end
+
+        local currentX = 0
+        local headerIndex = 1
         for _, colInfo in ipairs(fixedColList) do
-            if headerIndex <= #headers and headers[headerIndex] then
-                headers[headerIndex]:SetSize(colInfo.width, 40)
-                headers[headerIndex]:ClearAllPoints()
-                headers[headerIndex]:SetPoint("TOPLEFT", 10 + currentX, headerY)
+            local btn = headers[headerIndex]
+            if btn then
+                btn:SetSize(colInfo.width, 40)
+                btn:ClearAllPoints()
+                btn:SetPoint("TOPLEFT", 10 + currentX, headerY)
+                btn.field = colInfo.field
+                btn:Show()
                 currentX = currentX + colInfo.width
                 headerIndex = headerIndex + 1
             end
         end
 
-        for i, info in ipairs(taskLabels) do
-            if not info.disabled then
-                if headerIndex <= #headers and headers[headerIndex] then
-                    headers[headerIndex]:SetSize(newTaskColWidth, 40)
-                    headers[headerIndex]:ClearAllPoints()
-                    headers[headerIndex]:SetPoint("TOPLEFT", 10 + currentX, headerY)
-                    if headers[headerIndex].label then
-                        headers[headerIndex].label:SetText(info.label)
-                    end
-                    headers[headerIndex].field = info.id
-                    currentX = currentX + newTaskColWidth
-                    headerIndex = headerIndex + 1
+        for _, info in ipairs(visibleTasks) do
+            local btn = headers[headerIndex]
+            if btn then
+                btn:SetSize(newTaskColWidth, 40)
+                btn:ClearAllPoints()
+                btn:SetPoint("TOPLEFT", 10 + currentX, headerY)
+                if btn.label then
+                    btn.label:SetText(info.label)
                 end
+                btn.field = info.id
+                btn:Show()
+                currentX = currentX + newTaskColWidth
+                headerIndex = headerIndex + 1
             end
         end
 
-        if headerIndex <= #headers and headers[headerIndex] then
-            headers[headerIndex]:SetSize(200, 40)
-            headers[headerIndex]:ClearAllPoints()
-            headers[headerIndex]:SetPoint("TOPLEFT", 10 + currentX, headerY)
+        -- 多余的列头（任务被隐藏后空出来的）隐藏掉，避免残留旧列名
+        for i = headerIndex, #headers do
+            headers[i]:Hide()
         end
 
         for _, btn in ipairs(headers) do

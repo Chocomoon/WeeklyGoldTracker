@@ -181,6 +181,12 @@ local function BuildPanel()
     hintLabel:SetTextColor(0.6, 0.6, 0.8)
     addY(-25)
 
+    local hideHint = masterScrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    hideHint:SetPoint("TOPLEFT", 30, y)
+    hideHint:SetText(L.CONFIG_HIDE_HINT or "隐藏: 点击右侧「隐藏」可收起主窗口对应的列，配置不会删除，任务数据仍继续记录")
+    hideHint:SetTextColor(0.6, 0.6, 0.8)
+    addY(-25)
+
     local tasks = GetTasks()
     for i = 1, #tasks do
         local label = masterScrollChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -205,7 +211,7 @@ local function BuildPanel()
         extraIdLabel:SetText("+")
 
         local extraIdsEdit = CreateFrame("EditBox", nil, masterScrollChild, "InputBoxTemplate")
-        extraIdsEdit:SetSize(150, 25)
+        extraIdsEdit:SetSize(120, 25)
         extraIdsEdit:SetPoint("LEFT", extraIdLabel, "RIGHT", 3, 0)
         extraIdsEdit:SetAutoFocus(false)
         extraIdsEdit:SetMaxLetters(30)
@@ -265,6 +271,49 @@ local function BuildPanel()
             if WGT.RefreshRoleList then
                 WGT.RefreshRoleList()
             end
+        end)
+
+        -- ★ 隐藏开关：只收主窗口的列，不删配置、不影响数据采集
+        local isHidden = (tasks[i] and tasks[i].hidden == true) or false
+        local hideBtn = CreateFrame("Button", nil, masterScrollChild, "UIPanelButtonTemplate")
+        hideBtn:SetSize(64, 25)
+        hideBtn:SetPoint("LEFT", confirmBtn, "RIGHT", 8, 0)
+
+        local function UpdateHideBtn()
+            local fs = hideBtn:GetFontString()
+            if isHidden then
+                hideBtn:SetText(L.CONFIG_HIDDEN or "已隐藏")
+                if fs then fs:SetTextColor(1, 0.55, 0.2) end
+            else
+                hideBtn:SetText(L.CONFIG_HIDE or "隐藏")
+                if fs then fs:SetTextColor(0.75, 0.75, 0.8) end
+            end
+        end
+        UpdateHideBtn()
+
+        hideBtn:SetScript("OnClick", function()
+            isHidden = not isHidden
+            if WGT.SetTaskHidden then
+                WGT.SetTaskHidden(i, isHidden)
+            end
+            UpdateHideBtn()
+            if WGT.RefreshTable then
+                WGT.RefreshTable()
+            end
+            if isHidden then
+                print(string.format(L.CONFIG_HIDE_ON or "任务%d 已隐藏（数据仍在记录）", i))
+            else
+                print(string.format(L.CONFIG_HIDE_OFF or "任务%d 已恢复显示", i))
+            end
+        end)
+
+        hideBtn:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L.CONFIG_HIDE_TIP or "隐藏主窗口中的该任务列。配置不会被删除，任务数据仍会继续记录，随时点一下即可恢复。", 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        hideBtn:SetScript("OnLeave", function()
+            GameTooltip:Hide()
         end)
 
         addY(-35)

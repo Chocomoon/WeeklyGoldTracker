@@ -412,15 +412,40 @@ function WGT.GetTaskLabels()
     local labels = {}
     local tasks = WGT.GetConfiguredQuests()
     for _, task in ipairs(tasks) do
+        local noId = (not task.id or task.id <= 0)
+        local hidden = (task.hidden == true)
         table.insert(labels, {
             id = task.id,
             label = task.name or ("任务".._),
             multi = (task.id == 90574),
             anyOf = task.ids and #task.ids > 0,
-            disabled = (not task.id or task.id == nil or task.id <= 0)
+            hidden = hidden,
+            -- 无 ID 或用户手动隐藏 → 主窗口不建列（隐藏只影响显示，采集逻辑照旧跑）
+            disabled = noId or hidden,
         })
     end
     return labels
+end
+
+-- ★ 隐藏/恢复某个任务列（只影响显示，不删除配置、不影响数据采集）
+function WGT.SetTaskHidden(index, hidden)
+    InitTaskConfig()
+    local tasks = WeeklyGoldTrackerDB.config.tasks
+    local task = tasks and tasks[index]
+    if not task then return false end
+    if hidden then
+        task.hidden = true
+    else
+        task.hidden = nil
+    end
+    return true
+end
+
+function WGT.IsTaskHidden(index)
+    InitTaskConfig()
+    local tasks = WeeklyGoldTrackerDB.config.tasks
+    local task = tasks and tasks[index]
+    return (task ~= nil) and (task.hidden == true)
 end
 
 function WGT.SortCharacters(list, field, ascending)
